@@ -636,6 +636,7 @@ h1,h2,h3{margin:0;line-height:1.1}
 /* boosters */
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,150px),1fr));gap:14px 12px}
 .bt{background:none;padding:0;border-radius:0;min-height:0;display:flex;flex-direction:column;gap:6px;text-align:left;font-weight:500}
+#boosters .bt,#packs .pk,#vAlbum .alb{content-visibility:auto;contain-intrinsic-size:auto 230px}   /* sneller: tegels buiten beeld worden pas opgemaakt als je ernaartoe scrolt */
 .bt h3{font-size:15px;font-weight:800;line-height:1.15}
 .bt .bp{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px}
 .bt .bp b{font-size:17px;font-weight:900;color:var(--yellow)}
@@ -2839,7 +2840,7 @@ function oneBidSheet(k){
   const o = ONES?.[k], ch = CHASE[k]; if (!o || !ch?.one || o.owner === S.lb?.id) return;
   const old = S.oneEsc?.[k] || 0, sug = Math.max(old ? old + 1000 : 0, Math.round(ch.one.v * .5));
   $('sheetIn').innerHTML = `<div class="hd"><h2>💰 Bod op ${esc(oneLabel(k))}</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
-    <div class="one1" style="margin-top:0"><div class="one1i"><img src="${esc(ch.one.img)}" alt="" style="width:100%;border-radius:8px"></div><div><b>In bezit van ${esc(o.owner_name || 'een speler')}</b><p class="small soft">Waarde: ${eur0(ch.one.v)}. ${esc(o.owner_name || 'De eigenaar')} krijgt een melding en kiest of hij verkoopt.</p></div></div>
+    <div class="one1" style="margin-top:0"><div class="one1i"><img loading="lazy" decoding="async" src="${esc(ch.one.img)}" alt="" style="width:100%;border-radius:8px"></div><div><b>In bezit van ${esc(o.owner_name || 'een speler')}</b><p class="small soft">Waarde: ${eur0(ch.one.v)}. ${esc(o.owner_name || 'De eigenaar')} krijgt een melding en kiest of hij verkoopt.</p></div></div>
     <p class="small soft" style="margin:12px 0 6px">Je bod (je hebt ${eur(S.bal + old)}${old ? `, waarvan ${eur(old)} al in je vorige bod zit` : ''}). Het geld staat apart tot er geantwoord wordt; bij een weigering of na 3 dagen krijg je het terug.</p>
     <input id="obAmt" type="number" inputmode="numeric" min="1" step="1" value="${Math.min(sug, Math.floor(S.bal + old))}" style="width:100%;font-size:22px;padding:10px;border-radius:12px;border:0;background:var(--panel);color:inherit">
     <button class="b-gold" id="obGo" style="width:100%;margin-top:10px">Bod versturen</button>`;
@@ -3473,91 +3474,91 @@ function setLogo(id, name, gm){
   if (gm === 'op') return `<span class="ocode">${esc(id)}</span>`;
   if (gm === 'rb' || gm === 'yg') return `<span class="rcode">${esc(id)}</span>`;
   if (gm === 'lor') return `<span class="lhex">${esc(id)}</span>`;
-  return gm === 'mtg' ? `<img class="sic" src="https://svgs.scryfall.io/sets/${id}.svg" alt="${esc(name)}" onerror="this.outerHTML='<span>'+this.alt+'</span>'">`
-    : `<img src="https://images.pokemontcg.io/${id}/logo.png" alt="${esc(name)}" onerror="this.outerHTML='<span>'+this.alt+'</span>'">`;
+  return gm === 'mtg' ? `<img loading="lazy" decoding="async" class="sic" src="https://svgs.scryfall.io/sets/${id}.svg" alt="${esc(name)}" onerror="this.outerHTML='<span>'+this.alt+'</span>'">`
+    : `<img loading="lazy" decoding="async" src="https://images.pokemontcg.io/${id}/logo.png" alt="${esc(name)}" onerror="this.outerHTML='<span>'+this.alt+'</span>'">`;
 }
 function bstHTML(B, big){
   if (B.gm === 'db'){
     const a = BD[B.id]?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst y" style="--c1:${B.c[0]};--c2:${B.c[1]}">
       <div class="lg"><span class="ycode">${esc(bset(B))}</span><span class="ln">${esc(B.name)}</span></div>
-      <div class="ar">${a ? `<img src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? '12 KAARTEN' : 'FUSION WORLD'}</div><div class="sh"></div>${flap}</div>`;
   }
   if (B.gm === 'sw'){
     const a = BD[B.id]?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst x ${B.era}" style="--c1:${B.c[0]};--c2:${B.c[1]}">
       <div class="lg"><span class="xcode">${esc(B.code)}</span><span class="ln">${esc(B.name)}</span></div>
-      <div class="ar">${a ? `<img src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? (B.era === 'swd' ? '5 KAARTEN' : '16 KAARTEN') : B.era === 'swd' ? 'DESTINY' : 'UNLIMITED'}</div><div class="sh"></div>${flap}</div>`;
   }
   if (B.gm === 'pw'){
     const a = BD[B.id]?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst w" style="--c1:${B.c[0]};--c2:${B.c[1]}">
       <div class="lg"><span class="wcode">${esc(bset(B))}</span><span class="ln">${esc(B.name)}</span></div>
-      <div class="ar">${a ? `<img src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? '10 KAARTEN' : 'BOOSTER PACK'}</div><div class="sh"></div>${flap}</div>`;
   }
   if (B.gm === 'fk'){
     const a = BD[B.id]?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst f" style="--c1:${B.c[0]};--c2:${B.c[1]}">
       <div class="lg"><span class="fq">?</span><span class="ln">${esc(B.name)}</span></div>
-      <div class="ar">${a ? `<img src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? '3 POPS' : 'MYSTERY BOX'}</div><div class="sh"></div>${flap}</div>`;
   }
   if (B.gm === 'yg'){
     const a = BD[B.id]?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst r" style="--c1:${B.c[0]};--c2:${B.c[1]}">
       <div class="lg"><span class="rcode">${esc(bset(B))}</span><span class="ln">${esc(B.name)}</span></div>
-      <div class="ar">${a ? `<img src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? MCOUNT[B.era] + ' KAARTEN' : B.era === 'ygp' ? 'PREMIUM PACK' : 'BOOSTER PACK'}</div><div class="sh"></div>${flap}</div>`;
   }
   if (B.gm === 'rb'){
     const a = BD[B.id]?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst r" style="--c1:${B.c[0]};--c2:${B.c[1]}">
       <div class="lg"><span class="rcode">${esc(bset(B))}</span><span class="ln">${esc(B.name)}</span></div>
-      <div class="ar">${a ? `<img src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? '14 KAARTEN' : 'BOOSTER PACK'}</div><div class="sh"></div>${flap}</div>`;
   }
   if (B.gm === 'op'){
     const a = BD[B.id]?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst o" style="--c1:${B.c[0]};--c2:${B.c[1]}">
       <div class="lg"><span class="ocode">${esc(bset(B))}</span><span class="ln">${esc(B.name)}</span></div>
-      <div class="ar">${a ? `<img src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? '12 KAARTEN' : B.kind === 'eb' ? 'EXTRA BOOSTER' : B.kind === 'prb' ? 'PREMIUM BOOSTER' : 'BOOSTER PACK'}</div><div class="sh"></div>${flap}</div>`;
   }
   if (B.gm === 'lor'){
     const a = BD[B.id]?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst l" style="--c1:${B.c[0]};--c2:${B.c[1]}">
       <div class="lg"><span class="lhex">${esc(bset(B))}</span><span class="ln">${esc(B.name)}</span></div>
-      <div class="ar">${a ? `<img src="${limg(a.i, 'normal')}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${limg(a.i, 'normal')}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? '12 KAARTEN' : 'BOOSTER'}</div><div class="sh"></div>${flap}</div>`;
   }
   if (B.gm === 'mtg'){
     const d = BD[B.id], a = d?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst m ${B.era === 'coll' ? 'coll' : ''}" style="--c1:${B.c[0]};--c2:${B.c[1]}">
-      <div class="lg"><img src="https://svgs.scryfall.io/sets/${bset(B)}.svg" alt="" onerror="this.remove()"><span>${esc(MSETS[bset(B)])}</span></div>
-      <div class="ar">${a ? `<img src="${mimg(a.i, 'art_crop')}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="lg"><img loading="lazy" decoding="async" src="https://svgs.scryfall.io/sets/${bset(B)}.svg" alt="" onerror="this.remove()"><span>${esc(MSETS[bset(B)])}</span></div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${mimg(a.i, 'art_crop')}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? MCOUNT[B.era] + ' KAARTEN' : esc(ERA[B.era]).toUpperCase()}</div><div class="sh"></div>${flap}</div>`;
   }
   if (B.era === 'en'){
     const a = BD[B.id]?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst j e" style="--c1:${B.c[0]};--c2:${B.c[1]}">
       <div class="lg"><span class="jcode">${esc(B.code)}</span><span class="ln">${esc(B.name)}</span></div>
-      <div class="ar">${a ? `<img src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? '10 KAARTEN' : EGRPS[eGrp(B.year)]}</div><div class="sh"></div>${flap}</div>`;
   }
   if (B.era === 'jp'){
     const a = BD[B.id]?.art, flap = big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : '';
     return `<div class="bst j" style="--c1:${B.c[0]};--c2:${B.c[1]}">
       <div class="lg"><span class="jflag"></span><span class="jcode">${esc(B.code)}</span><span class="ln">${esc(B.name)}</span></div>
-      <div class="ar">${a ? `<img src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="ar">${a ? `<img loading="lazy" decoding="async" src="${esc(hires(a.s))}" alt="" onerror="this.remove()">` : ''}</div>
       <div class="nm">${big ? (B.jn || 5) + ' KAARTEN' : B.hc ? 'HIGH CLASS PACK' : 'JAPANS PACK'}</div><div class="sh"></div>${flap}</div>`;
   }
   const d = BD[B.id], art = d?.top.find(c => c.set === B.id) || d?.top[0];
   return `<div class="bst" style="--c1:${B.c[0]};--c2:${B.c[1]}">
-    <div class="lg"><img src="https://images.pokemontcg.io/${B.id}/logo.png" alt="${esc(B.name)}" onerror="this.outerHTML='<span>'+this.alt+'</span>'"></div>
-    <div class="ar">${art?.s ? `<img src="${esc(art.s)}" alt="" onerror="this.remove()">` : ''}</div>
+    <div class="lg"><img loading="lazy" decoding="async" src="https://images.pokemontcg.io/${B.id}/logo.png" alt="${esc(B.name)}" onerror="this.outerHTML='<span>'+this.alt+'</span>'"></div>
+    <div class="ar">${art?.s ? `<img loading="lazy" decoding="async" src="${esc(art.s)}" alt="" onerror="this.remove()">` : ''}</div>
     <div class="nm">${big ? '10 KAARTEN' : esc(ERA[B.era])}</div><div class="sh"></div>${big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : ''}</div>`;
 }
 const MAIN = ['sv1','sv2','sv3','sv8','sv10','me1','swsh7'];
@@ -3599,7 +3600,7 @@ function boxHTML(B, x){ if (B.gm === 'db') return `<div class="box y" style="--c
   if (B.gm === 'mtg') return `<div class="box m" style="--c1:${B.c[0]};--c2:${B.c[1]}"><div class="lg">${setLogo(bset(B), MSETS[bset(B)], 'mtg')}</div><b>${x.k === 'bundle' ? 'BUNDEL' : x.n + ' BOOSTERS'}</b><div class="sh"></div></div>`;
   if (B.era === 'en') return `<div class="box j" style="--c1:${B.c[0]};--c2:${B.c[1]}"><div class="lg"><span class="jcode">${esc(B.code)}</span></div><b>${x.k === 'bundle' ? 'BUNDEL' : x.n + ' PACKS'}</b><div class="sh"></div></div>`;
   if (B.era === 'jp') return `<div class="box j" style="--c1:${B.c[0]};--c2:${B.c[1]}"><div class="lg"><span class="jcode">${esc(B.code)}</span></div><b>${x.n} PACKS</b><div class="sh"></div></div>`;
-  return `<div class="box" style="--c1:${B.c[0]};--c2:${B.c[1]}"><div class="lg"><img src="https://images.pokemontcg.io/${B.id}/logo.png" alt="${esc(B.name)}" onerror="this.outerHTML='<span>'+this.alt+'</span>'"></div><b>${x.k === 'etb' ? 'ELITE TRAINER BOX' : x.n + ' BOOSTERS'}</b><div class="sh"></div></div>`; }
+  return `<div class="box" style="--c1:${B.c[0]};--c2:${B.c[1]}"><div class="lg"><img loading="lazy" decoding="async" src="https://images.pokemontcg.io/${B.id}/logo.png" alt="${esc(B.name)}" onerror="this.outerHTML='<span>'+this.alt+'</span>'"></div><b>${x.k === 'etb' ? 'ELITE TRAINER BOX' : x.n + ' BOOSTERS'}</b><div class="sh"></div></div>`; }
 // ---------- tins en Elite Trainer Boxes: promo-kaart(en) meteen in je kluis, de boosters bij "Ongeopend" ----------
 const PKIND = {tin:'Tin', etb:'Elite Trainer Box', prem:'Premium Collection', box:'ex Box', mini:'Mini tin', bbox:'Booster box'};
 const PKINDS = {tin:'Tins', etb:'Elite Trainer Boxes', prem:'Premium Collections', box:'ex Boxes en V Boxes', mini:'Mini tins', bbox:'Booster boxes'};
@@ -3630,7 +3631,7 @@ function prodSheet(id){
   const x = EPROD.find(p => p.id === id); if (!x) return;
   const pro = x.promo.map(p => EPROMO.get(p)).filter(Boolean), bs = prodBoost(x);
   $('sheetIn').innerHTML = `<div class="hd"><h2>${esc(x.name)}</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
-    <div class="psh"><img src="${prodImg(x, 400)}" alt="" onerror="this.remove()">
+    <div class="psh"><img loading="lazy" decoding="async" src="${prodImg(x, 400)}" alt="" onerror="this.remove()">
       <div><div class="soft small">${PKIND[x.kind]} · ${x.date.slice(0, 4)}</div><div class="wv" style="font-size:34px;margin:4px 0">${eur(x.eur)}</div>
         <div class="small">Inhoud: ${x.n} boosters${pro.length ? ` en ${pro.length === 1 ? 'de promo-kaart' : pro.length + ' promo-kaarten'} van de voorkant` : x.kind === 'mini' ? ' (een mini tin heeft geen promo-kaart)' : ''}.</div></div></div>
     ${pro.length ? `<h3 style="margin:14px 0 8px">Promo-kaart${pro.length > 1 ? 'en' : ''}</h3><div class="ppl">${pro.map(c => `<div style="--tc:${tc(tierOf(c.p, x.eur / x.n))}">${imgEl(c)}<span class="tagv">${eur(c.p)}</span><b>${esc(c.n)}</b></div>`).join('')}</div>` : ''}
@@ -3657,7 +3658,7 @@ function buyTin(x, prepaid){
   S.tins = (S.tins || 0) + 1;
   checkAch(); save(); $('sheet').classList.remove('on');
   const ov = $('ov'); ov.classList.add('on'); ov.classList.remove('gold'); document.body.style.overflow = 'hidden';
-  ov.innerHTML = `<div class="tinrev"><div class="tbox"><img src="${prodImg(x, 400)}" alt=""></div><h2>${esc(x.name)}</h2>
+  ov.innerHTML = `<div class="tinrev"><div class="tbox"><img loading="lazy" decoding="async" src="${prodImg(x, 400)}" alt=""></div><h2>${esc(x.name)}</h2>
     ${got.length ? `<p>Vooraan in de verpakking:</p><div class="tpro">${got.map(c => `<div class="tf down" data-tf><div class="fr">${imgEl(c)}</div><span class="tagv">${eur(c.v)}</span></div>`).join('')}</div><p class="soft small">Tik op de kaart om hem om te draaien</p>` : ''}
     <p><b>${x.n} boosters</b> staan klaar bij <b>Ongeopend</b>: ${Object.entries(add).map(([id, n]) => `${n}× ${esc(BOOSTERS.find(b => b.id === id).name)}`).join(', ')}</p>
     <button class="b-gold" id="tinGo">Boosters openen</button></div>`;
@@ -4179,7 +4180,7 @@ function renderInv(){
   const tot = L.reduce((t, i) => t + i.x.eur, 0), paid = L.reduce((t, i) => t + i.paid, 0), d = tot - paid;
   el.innerHTML = `<div class="inv"><div class="vhd"><div><b>Kluisbox</b><span>${L.length} verzegeld · ${eur(tot)} <em class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '▲' : '▼'} ${eur(Math.abs(d))}</em></span></div></div>
     <div class="invl">${L.map(i => { const ch = i.x.eur - i.paid, pc = i.paid ? Math.round(ch / i.paid * 100) : 0, days = Math.floor((Date.now() - i.at) / 864e5);
-      return `<div class="invi"><img src="${prodImg(i.x)}" alt="" onerror="this.remove()"><div><b>${esc(i.x.name)}</b><span class="soft small">gekocht voor ${eur(i.paid)} · ${days ? days + ' dagen geleden' : 'vandaag'}</span>
+      return `<div class="invi"><img loading="lazy" decoding="async" src="${prodImg(i.x)}" alt="" onerror="this.remove()"><div><b>${esc(i.x.name)}</b><span class="soft small">gekocht voor ${eur(i.paid)} · ${days ? days + ' dagen geleden' : 'vandaag'}</span>
         <span>Nu ${eur(i.x.eur)} <em class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(pc)}%</em></span>
         <div class="aubtn"><button class="b-gold" data-invsell="${i.k}">Verkopen · ${eur(i.x.eur * INV_SELL)}</button><button class="b-ghost" data-invopen="${i.k}">Openen</button></div></div></div>`; }).join('')}</div>
     <p class="soft small" style="margin:8px 0 0">De waarde volgt elke dag de echte marktprijs. Verkopen levert ${INV_SELL * 100}% van de waarde op.</p></div>`;
@@ -4464,7 +4465,7 @@ function stackScreen(B, cards){
   ov.innerHTML = `<div class="stk">
     <div class="stkhd"><span id="sCnt"></span><b id="sTot"></b></div>
     <div class="deck" id="deck">${cards.map((c,k) => `<div class="sc" data-k="${k}" style="z-index:${N-k};transform:translate(${(k%3-1)*2}px,${Math.min(k,4)*3}px)">
-      <div class="fp ${faceDown.has(k) ? 'down' : ''}"><div class="fr ${c.rev || !plain(c.r) ? 'holo' : ''}"><img src="${esc(hires(c.s))}" data-s="${esc(c.s)}"${c.s2 ? ` data-b="${esc(c.s2)}"` : ''} alt="${esc(c.n)}" draggable="false" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else if(this.dataset.b){this.src=this.dataset.b;this.dataset.b=''}else this.outerHTML='<div class=cb>'+this.alt+'</div>'"></div>
+      <div class="fp ${faceDown.has(k) ? 'down' : ''}"><div class="fr ${c.rev || !plain(c.r) ? 'holo' : ''}"><img loading="lazy" decoding="async" src="${esc(hires(c.s))}" data-s="${esc(c.s)}"${c.s2 ? ` data-b="${esc(c.s2)}"` : ''} alt="${esc(c.n)}" draggable="false" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else if(this.dataset.b){this.src=this.dataset.b;this.dataset.b=''}else this.outerHTML='<div class=cb>'+this.alt+'</div>'"></div>
       <div class="bk ${c.t >= 3 ? 'gl' : ''}" style="--tc:${tc(c.t)}"></div></div></div>`).join('')}</div>
     <div class="scap" id="scap"></div>
     <div class="mini" id="mini"></div>
@@ -5295,7 +5296,7 @@ async function profSheet(id){
   $('sheetIn').innerHTML = `<div class="hd"><h2>${esc(P.name)}${mine ? ' (jij)' : ''}</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
     ${LATE() && P.style ? `<div class="pframe fr-${esc(P.style)}"><b>${esc(P.name)}</b></div>` : ''}
     <div class="prof"><div class="kpi"><b>${P.level}</b><span>level</span></div><div class="kpi"><b>${(+P.packs).toLocaleString('nl-BE')}</b><span>packs</span></div><div class="kpi"><b>${G ? `<svg style="width:26px;height:26px;vertical-align:middle"><use href="#${G.icon}"/></svg>` : '–'}</b><span>${G ? esc(G.name) : 'favoriet spel'}</span></div></div>
-    ${+P.best ? `<div class="pbest">${P.best_img ? `<img src="${esc(P.best_img)}" alt="" onerror="this.remove()">` : ''}<div><small class="soft">Beste pull ooit</small><b>${esc(P.best_name || '')}</b><span>${eur(+P.best)}</span></div></div>` : ''}
+    ${+P.best ? `<div class="pbest">${P.best_img ? `<img loading="lazy" decoding="async" src="${esc(P.best_img)}" alt="" onerror="this.remove()">` : ''}<div><small class="soft">Beste pull ooit</small><b>${esc(P.best_name || '')}</b><span>${eur(+P.best)}</span></div></div>` : ''}
     <h3 style="margin:14px 0 8px">Vitrine</h3>
     ${V.length ? `<div class="pvit">${V.map(c => `<div>${c.s ? `<img src="${esc(c.s)}" alt="" loading="lazy" onerror="this.remove()">` : '<div class="cb">' + esc(c.n) + '</div>'}${c.g ? `<em>PSA ${c.g}</em>` : ''}<b>${esc(c.n)}</b><span>${eur(+c.v)}</span></div>`).join('')}</div>` : `<p class="soft small">${mine ? 'Zet kaarten in je vitrine (Kluis) om ze hier te laten zien.' : 'Nog niets in de vitrine.'}</p>`}
     ${B.length ? `<h3 style="margin:14px 0 8px">Badges</h3><div class="bdg">${B.map(b => `<span><svg><use href="#${GAMES[b.g]?.icon || 'ball'}"/></svg>${esc(b.t)}</span>`).join('')}</div>` : ''}
@@ -5555,7 +5556,7 @@ async function feedLoad(){
     if (f.ok){ const seen = new Set(); fameRows = (await f.json()).filter(x => { const k = x.name + '|' + x.card; return !seen.has(k) && seen.add(k); }).slice(0, 10); } } catch {}
   renderFeed(); if (view === 'lb' && (S.ftab || 'lb') === 'pl') renderFeedList();
 }
-const feedItem = f => `<span class="fi">${f.img ? `<img src="${esc(f.img)}" alt="" onerror="this.remove()">` : ''}<span><b>${esc(f.name)}</b> trok <b>${esc(f.card)}</b>${f.grade === 10 ? ' <em>PSA 10</em>' : ''} · <i>${eur(+f.value)}</i></span></span>`;
+const feedItem = f => `<span class="fi">${f.img ? `<img loading="lazy" decoding="async" src="${esc(f.img)}" alt="" onerror="this.remove()">` : ''}<span><b>${esc(f.name)}</b> trok <b>${esc(f.card)}</b>${f.grade === 10 ? ' <em>PSA 10</em>' : ''} · <i>${eur(+f.value)}</i></span></span>`;
 function renderFeed(){
   const L = feedRows.slice(0, 12);
   $('pfeed').hidden = !L.length; if (!L.length) return;
