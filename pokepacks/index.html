@@ -2215,10 +2215,11 @@ function cardEl(c){
 // ---------- level ----------
 const xpFor = l => Math.round(40 * (l-1) ** 1.6);
 const lvlOf = xp => { let l = 1; while (xp >= xpFor(l+1)) l++; return l; };
-const XPR = .5;   // XP per euro: levels gaan half zo snel als vroeger
+const XPR = .1;   // XP per euro: levels gaan ongeveer 3× trager dan in versie 62 (je huidige level blijft)
 // gratis packs: van het rad (verkoopbaar) of per level (lk: alleen om te verzamelen)
 const freeList = () => (S.free = (S.free || []).map(x => typeof x === 'string' ? {id:x} : x));
-function levelPack(l){ const all = PACKS.filter(p => inGame(p) && p.lvl <= l), P = all[Math.floor(Math.random() * all.length)]; if (P) freeList().push({id:P.id, lk:1, lv:l}); return P; }
+function levelPack(l){ if (l % 5) return null;   // om de 5 levels een gratis pack; de kaarten mag je gewoon verkopen
+  const all = PACKS.filter(p => inGame(p) && p.lvl <= l), P = all[Math.floor(Math.random() * all.length)]; if (P) freeList().push({id:P.id, lv:l}); return P; }
 function addXP(x){
   const before = lvlOf(S.xp); S.xp += x * XPR * (S.game === evGame() ? 2 : 1); const after = lvlOf(S.xp);
   if (after > before){
@@ -2226,7 +2227,7 @@ function addXP(x){
     addEur(be); addDia(bd);
     const nw = PACKS.filter(p => inGame(p) && p.lvl > before && p.lvl <= after).map(p => p.name);
     const lp = []; for (let l = before + 1; l <= after; l++){ const P = levelPack(l); if (P) lp.push(P.name); }
-    setTimeout(() => { fanfare(4); confetti(160); toast(`LEVEL ${after}! +${eur(be)} en +${bd} ${GEM}` + (lp.length ? `<br>Gratis verzamelpack: ${esc(lp.join(', '))}` : '') + (nw.length ? `<br>Nieuw: ${esc(nw.join(', '))} pack` : '')); }, 400);
+    setTimeout(() => { fanfare(4); confetti(160); toast(`LEVEL ${after}! +${eur(be)} en +${bd} ${GEM}` + (lp.length ? `<br>Gratis pack: ${esc(lp.join(', '))}` : '') + (nw.length ? `<br>Nieuw: ${esc(nw.join(', '))} pack` : '')); }, 400);
   }
 }
 function addSpend(v){
@@ -5836,6 +5837,7 @@ function gonePayout(gm, NAME, sealedRe, freeRe, W = [NAME + '-kaart', NAME + '-k
   setupGame('pkm');   // kluis volgt de markt
   if (!GAMES[S.game]) S.game = 'pkm';
   opPayout();
+  if (!S.lkFree){ for (const c of S.vault) delete c.lk; for (const f of freeList()) delete f.lk; S.lkFree = 1; save(); }   // verzamelkaarten uit levelpacks zijn voortaan gewoon te verkopen
   if (S.game !== 'pkm'){
     $('loadtxt').textContent = GAMES[S.game].name + '-kaarten ophalen…'; $('loadbar').style.width = '0';
     if (await LOADERS[S.game](f => $('loadbar').style.width = f * 100 + '%')) setupGame(S.game); else S.game = 'pkm';
