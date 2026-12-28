@@ -13,7 +13,7 @@
 <meta name="nieuw" content="Alles automatisch verkopen behalve toppers">
 <meta name="theme-color" content="#12072e">
 <title>Packkist</title>
-<meta name="description" content="Open Pokémon-, Magic-, Disney Lorcana-, One Piece- en Riftbound-packs, mystery packs met een draaiende rol, win kaarten en slabs met hun echte Cardmarket-waarde, verdien diamanten, draai aan het fortuinrad, battle en upgrade.">
+<meta name="description" content="Open Pokémon-, Magic-, Disney Lorcana-, en One Piece-packs, mystery packs met een draaiende rol, win kaarten en slabs met hun echte Cardmarket-waarde, verdien diamanten, draai aan het fortuinrad, battle en upgrade.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Marcellus&family=Bangers&family=Oxanium:wght@500;700;800&family=Lilita+One&family=Fredoka:wght@600;700&family=Orbitron:wght@700;900&family=Russo+One&family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -1511,12 +1511,6 @@ const GAMES = {
   lor:{name:'Lorcana', sub:'Disney', icon:'lore', rivals:['Illumineer Mila','Inktheks','Schurkenclub','Sterrenroeper','Glimmerwacht','Dromenvanger'],
     hero:['Open je eerste booster!','Koop echte Disney Lorcana-boosters, scheur ze open en ontdek wat je kaarten echt waard zijn.'],
     src:'Prijzen: TCGplayer-marktprijs (omgerekend naar euro) via Lorcast, elke 3 dagen ververst.', rev:'Foil', def:'l-glans', theme:'#070b1f', load:'Echte marktprijzen via Lorcast.'},
-  rb:{name:'Riftbound', sub:'League of Legends', icon:'rift', rivals:['Riftwachter Kael','Kristalheks Nira','Arenakampioen Voss','Runenzoeker Ilya','Poortwachter Dren','Domeinheer Saro'],
-    hero:['Betreed de Rift!','Koop echte Riftbound-boosters, scheur ze open en ontdek wat je kaarten echt waard zijn.'],
-    src:'Prijzen: TCGplayer-marktprijs (omgerekend naar euro) via TCGCSV, dagelijks ververst.', rev:'Foil', def:'r-kristal', theme:'#090a14', load:'Echte marktprijzen via TCGplayer.'},
-  sw:{name:'Star Wars', sub:'Unlimited en Destiny', icon:'saber', rivals:['Premiejager Dax','Smokkelaar Vira','Sith-leerling Kor','Rebellenpiloot Ana','Admiraal Thane','Jedi-wachter Sol'],
-    hero:['Een sterrenstelsel vol packs!','Koop echte Star Wars: Unlimited- en Destiny-boosters, scheur ze open en ontdek wat je kaarten echt waard zijn.'],
-    src:'Prijzen: TCGplayer-marktprijs (omgerekend naar euro) via TCGCSV, dagelijks ververst.', rev:'Foil', def:'x-holo', theme:'#05060d', load:'Echte marktprijzen via TCGplayer.'},
 };
 const gmOf = x => (x && x.gm) || 'pkm';
 const inGame = x => gmOf(x) === S.game;
@@ -2236,7 +2230,7 @@ function addOpen(n){ spAdd(spPts('pack') * n); wkState().packs += n; S.opened +=
 // ---------- weekevent: elke week een ander spel in de spotlight ----------
 const EV_OFF = .1, EV_TIERS = [{n:10, e:10, d:50}, {n:25, e:25, d:100}, {n:50, e:50, d:250, pack:true}];
 const weekNum = () => Math.floor((new Date(today() + 'T12:00:00') - new Date('2026-01-05T12:00:00')) / (7 * 864e5));   // 5 jan 2026 is een maandag
-const ROT = ['pkm','mtg','lor','op','rb','fk','pw','sw','db'], rotG = g => GAMES[g] ? g : ({db:'sw', fk:'lor', pw:'mtg'})[g] || 'rb';   // verwijderde spellen: hun beurt gaat naar een ander spel
+const ROT = ['pkm','mtg','lor','op','rb','fk','pw','sw','db'], rotG = g => GAMES[g] ? g : ({db:'mtg', fk:'lor', pw:'mtg', rb:'pkm', sw:'lor'})[g] || 'pkm';   // verwijderde spellen: hun beurt gaat naar een ander spel
 const evGame = () => { const K = ROT; return rotG(K[((weekNum() * 2 + 1) % K.length + K.length) % K.length]); };
 function evState(){ const wk = weekNum(); if (S.ev?.wk !== wk) S.ev = {wk, gm:evGame(), o:0, cl:[]}; return S.ev; }
 const evWait = () => { const ms = evEnd() - Date.now(), d = Math.floor(ms / 864e5); return d >= 1 ? `${d}d ${Math.floor(ms % 864e5 / 36e5)}u` : fmtWait(ms); };
@@ -2274,7 +2268,7 @@ $('sheetIn').addEventListener('click', async e => {
   E.cl.push(k); addEur(t.e); addDia(t.d);
   let extra = '';
   if (t.pack){ const P = evPack(E.gm); if (P){ freeList().push({id:P.id}); extra = `<br>Gratis ${esc(P.name)}-pack klaar om te openen`; }
-    (S.badges ||= []).push({g:E.gm, wk:E.wk, t:`${GAMES[E.gm].name}-kampioen`}); }
+    (S.badges ||= []).push({g:E.gm, wk:E.wk, t:`${GAMES[E.gm]?.name || 'Packkist'}-kampioen`}); }
   fanfare(4); confetti(160); toast(`Weekevent: +${eur(t.e)} en +${t.d} ${GEM}${extra}`);
   save(); renderAll(); evSheet();
 });
@@ -4204,7 +4198,7 @@ function stackScreen(B, cards){
     $('sCnt').textContent = `Kaart ${i+1} van ${N}`;
     $('sTot').textContent = eur(cards.slice(0, shown).reduce((s,x)=>s+x.v,0));
     $('scap').innerHTML = down ? `<b>${B.gm === 'db' ? (i === N-1 ? 'De holo-slot…' : 'De rare…') : B.gm === 'sw' ? (i === N-1 ? (B.era === 'swd' ? 'De rare…' : 'De foil…') : 'De rare…') : B.gm === 'pw' ? (i === N-1 ? 'De hit-slot…' : 'De rare…') : B.gm === 'fk' ? 'Het verrassingsdoosje…' : B.gm === 'rb' ? (i === N-1 ? 'De foil…' : 'De rare…') : B.gm === 'op' ? (i === N-1 ? 'De hit-slot…' : 'De rare…') : B.gm === 'lor' ? (i === N-1 ? 'De foil…' : 'De rare…') : i === N-1 ? (B.gm === 'mtg' ? 'De rare-slot…' : 'De rare…') : (B.gm === 'mtg' && B.era !== 'coll' ? 'De foil…' : 'Een speciale kaart…')}</b><span class="soft">Tik om om te draaien</span>`
-      : `<b>${esc(c.n)}</b><span class="soft small">${esc(c.r)}${c.rev ? ' · ' + GAMES[gmOf(c)].rev : ''}</span><div class="v" style="color:${c.v >= 1 ? 'var(--yellow)' : '#fff'}">${eur(c.v)}</div>`;
+      : `<b>${esc(c.n)}</b><span class="soft small">${esc(c.r)}${c.rev ? ' · ' + (GAMES[gmOf(c)]?.rev || 'Foil') : ''}</span><div class="v" style="color:${c.v >= 1 ? 'var(--yellow)' : '#fff'}">${eur(c.v)}</div>`;
   };
   const reveal = () => {
     const c = cards[i]; shown = i + 1;
@@ -4490,7 +4484,7 @@ function renderValue(){
   const pts = (rg ? H.slice(-rg) : H).map(e => ({d:e.d, v:scope ? (e.g?.[scope] || 0) : e.v}));
   const now = pts.at(-1)?.v || 0, first = pts[0]?.v || 0, diff = r2(now - first), pct = first ? diff / first * 100 : 0;
   const fmtD = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][m - 1]}`; };
-  const up = diff >= 0, nm = scope ? GAMES[scope].name : 'alle spellen';
+  const up = diff >= 0, nm = GAMES[scope]?.name || 'alle spellen';
   // lijn (één reeks, dus geen legenda): 2px lijn, lichte vlakvulling, recessief raster
   const W = 340, Hh = 170, L = 56, R = 10, T = 12, B = 24, n = pts.length;
   let svg = '';
@@ -4517,7 +4511,7 @@ function renderValue(){
       <div class="seg" style="--n:2"><button data-vsc="" aria-pressed="${!scope}">Totaal</button><button data-vsc="game" aria-pressed="${!!scope}">Dit spel</button></div></div>
     <div class="vbox">${svg}</div>
     <div class="sect"><h3>Per spel</h3><span class="soft small">waarde nu</span></div>
-    <div class="vbars">${rows.length ? rows.map(([k, v]) => `<div class="vbr"><span>${esc(GAMES[k].name)}</span><i style="--w:${Math.max(2, v / mx * 100)}%"></i><b>${eur0(v)}</b></div>`).join('') : '<div class="empty">Nog geen kaarten in je kluis.</div>'}</div>
+    <div class="vbars">${rows.length ? rows.map(([k, v]) => `<div class="vbr"><span>${esc(GAMES[k]?.name || k)}</span><i style="--w:${Math.max(2, v / mx * 100)}%"></i><b>${eur0(v)}</b></div>`).join('') : '<div class="empty">Nog geen kaarten in je kluis.</div>'}</div>
     <details class="vtbl"><summary>Toon als tabel</summary><table><thead><tr><th>Dag</th><th>Waarde</th></tr></thead><tbody>${[...pts].reverse().map(p => `<tr><td>${fmtD(p.d)}</td><td>${eur(p.v)}</td></tr>`).join('')}</tbody></table></details>`;
 }
 $('vVal').addEventListener('click', e => { const r = e.target.closest('[data-vr]'), c = e.target.closest('[data-vsc]');
@@ -5573,11 +5567,11 @@ setTimeout(checkUpdate, 8000);
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
 
-// One Piece is verwijderd: kaarten, ongeopende packs en gratis packs worden eenmalig uitbetaald tegen de volledige waarde
+// One Piece, Dragon Ball, Funko, Palworld, Riftbound en Star Wars zijn verwijderd: kaarten, ongeopende packs en gratis packs worden eenmalig uitbetaald tegen de volledige waarde
 function opPayout(){
   const R = [gonePayout('op', 'One Piece', /^o[A-Z]/, /^o-/), gonePayout('db', 'Dragon Ball', /^dbs-/, /^y-/),
     gonePayout('fk', 'Funko Pop!', /^f(FILM|TV|GAME|ANIME|DIS|MARV|HERO|SW|HP|GOT|SPORT|ROCK|ICON)$/, /^f-/, ['Funko-figuur', 'Funko-figuren']),
-    gonePayout('pw', 'Palworld', /^wBP\d/, /^w-/)].filter(Boolean);
+    gonePayout('pw', 'Palworld', /^wBP\d/, /^w-/), gonePayout('rb', 'Riftbound', /^r[A-Z]{3}$/, /^r-/), gonePayout('sw', 'Star Wars', /^sw-/, /^x-/)].filter(Boolean);
   if (!R.length) return;
   const nm = R.map(r => r.NAME), names = nm.length > 1 ? nm.slice(0, -1).join(', ') + ' en ' + nm.at(-1) : nm[0], tot = r2(R.reduce((t, r) => t + r.tot, 0));
   setTimeout(() => { $('sheetIn').innerHTML = `<div class="hd"><h2>${names} ${R.length > 1 ? 'zijn' : 'is'} verwijderd</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
