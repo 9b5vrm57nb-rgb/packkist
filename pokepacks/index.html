@@ -4028,7 +4028,7 @@ function whatsNew(){
   if (GO_LIVE() && !S.jan1Seen) return;   // de nieuwjaarspop-up toont alles samen
   const items = Object.keys(NEWS).map(Number).filter(k => k > seen && k <= v).sort((a, b) => b - a).flatMap(k => NEWS[k]);
   if (!seen || !items.length || !S.opened) return;
-  setTimeout(() => {
+  whenFree(() => {
     $('sheetIn').innerHTML = `<div class="hd"><h2>Nieuw in Packkist</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
       <ul class="newsl">${items.map(t => `<li>${t}</li>`).join('')}</ul><button class="b-gold full" data-close>Top!</button>`;
     $('sheet').classList.add('on');
@@ -5568,13 +5568,15 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
 
 // One Piece, Dragon Ball, Funko, Palworld, Riftbound en Star Wars zijn verwijderd: kaarten, ongeopende packs en gratis packs worden eenmalig uitbetaald tegen de volledige waarde
+// een pop-up pas tonen als er geen andere meer openstaat (uitbetaling, nieuws en nieuwjaarsmelding komen na elkaar)
+function whenFree(fn, ms){ setTimeout(function t(){ $('sheet').classList.contains('on') ? setTimeout(t, 600) : fn(); }, ms); }
 function opPayout(){
   const R = [gonePayout('op', 'One Piece', /^o[A-Z]/, /^o-/), gonePayout('db', 'Dragon Ball', /^dbs-/, /^y-/),
     gonePayout('fk', 'Funko Pop!', /^f(FILM|TV|GAME|ANIME|DIS|MARV|HERO|SW|HP|GOT|SPORT|ROCK|ICON)$/, /^f-/, ['Funko-figuur', 'Funko-figuren']),
     gonePayout('pw', 'Palworld', /^wBP\d/, /^w-/), gonePayout('rb', 'Riftbound', /^r[A-Z]{3}$/, /^r-/), gonePayout('sw', 'Star Wars', /^sw-/, /^x-/)].filter(Boolean);
   if (!R.length) return;
   const nm = R.map(r => r.NAME), names = nm.length > 1 ? nm.slice(0, -1).join(', ') + ' en ' + nm.at(-1) : nm[0], tot = r2(R.reduce((t, r) => t + r.tot, 0));
-  setTimeout(() => { $('sheetIn').innerHTML = `<div class="hd"><h2>${names} ${R.length > 1 ? 'zijn' : 'is'} verwijderd</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
+  whenFree(() => { $('sheetIn').innerHTML = `<div class="hd"><h2>${names} ${R.length > 1 ? 'zijn' : 'is'} verwijderd</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
     <p>${names} ${R.length > 1 ? 'zitten' : 'zit'} niet meer in Packkist. Je verliest niets:</p><ul class="newsl">${R.map(r => r.items).join('')}</ul>
     ${tot ? `<p>Samen kreeg je <b>${eur(tot)}</b> bij je saldo.</p>` : ''}<button class="b-gold full" data-close>Oké</button>`; $('sheet').classList.add('on'); }, 1500);
 }
@@ -5622,7 +5624,7 @@ function gonePayout(gm, NAME, sealedRe, freeRe, W = [NAME + '-kaart', NAME + '-k
   renderAll();
   if (S.daily.last !== today()) setTimeout(() => toast('Je dagbonus staat klaar!'), 900);
   whatsNew(); applyStyle();
-  if (GO_LIVE() && !S.jan1Seen){ S.jan1Seen = S.sp100Seen = S.lateSeen = S.dropSeen = 1; save(); setTimeout(() => { $('sheetIn').innerHTML = `<div class="hd"><h2>🎆 De grote nieuwjaarsupdate</h2><button class="x" data-close aria-label="Sluiten">✕</button></div><ul class="newsl">${[...SP_NEWS, ...LATE_NEWS, ...DROP_NEWS, ...(typeof ONE_NEWS !== 'undefined' ? ONE_NEWS : [])].map(t => `<li>${t}</li>`).join('')}</ul><button class="b-gold full" data-close>Top!</button>`; $('sheet').classList.add('on'); }, 1800); }
+  if (GO_LIVE() && !S.jan1Seen){ S.jan1Seen = S.sp100Seen = S.lateSeen = S.dropSeen = 1; save(); whenFree(() => { $('sheetIn').innerHTML = `<div class="hd"><h2>🎆 De grote nieuwjaarsupdate</h2><button class="x" data-close aria-label="Sluiten">✕</button></div><ul class="newsl">${[...SP_NEWS, ...LATE_NEWS, ...DROP_NEWS, ...(typeof ONE_NEWS !== 'undefined' ? ONE_NEWS : [])].map(t => `<li>${t}</li>`).join('')}</ul><button class="b-gold full" data-close>Top!</button>`; $('sheet').classList.add('on'); }, 1800); }
 })();
 }
 </script>
