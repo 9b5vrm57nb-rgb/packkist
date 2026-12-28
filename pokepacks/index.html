@@ -2710,10 +2710,10 @@ function result(B, cards, price, deal){
     <div class="soft">${!cost ? (keep.some(c => c.lk) ? 'Verzamelwaarde · gratis levelpack' : 'Gratis pack van het rad!') : diff >= 0 ? `+${eur(diff)} winst!` : `Betaald ${eur(cost)}`}${auto.length ? ` · ${auto.length} auto-verkocht (+${eur(autoV)})` : ''}</div>
     <div class="acts">
       ${keep.some(c => c.lk) ? `<div class="soft small" style="grid-column:1/-1;text-align:center">Verzamelpack van je level: deze kaarten blijven in je kluis en album en zijn niet te verkopen.</div><button class="b-ghost full" id="rKeep">In mijn verzameling</button>`
-        : keep.length ? `<button class="b-gold" id="rSell">Verkoop · ${eur(keep.reduce((s,c)=>s+c.v,0) * sellR())}</button><button class="b-ghost" id="rKeep">Houden</button>` : `<button class="b-ghost full" id="rKeep">Sluiten</button>`}
+        : keep.length ? `<button class="b-gold" id="rSell">Verkoop · ${eur(keep.filter(c => !c.one).reduce((s,c)=>s+c.v,0) * sellR())}${keep.some(c => c.one) ? ' <small>(1/1 blijft)</small>' : ''}</button><button class="b-ghost" id="rKeep">Houden</button>` : `<button class="b-ghost full" id="rKeep">Sluiten</button>`}
       ${cost ? `<button class="b-pink full" id="rAgain" ${S.bal < cost ? 'disabled' : ''}>Nog een keer · ${eur(cost)}</button>` : ''}
     </div></div>`;
-  const ids = keep.map(c => c.u);
+  const ids = keep.filter(c => !c.one).map(c => c.u);
   if ($('rSell')) $('rSell').onclick = () => { sellIds(ids); closeOv(); freeNext(); };
   $('rKeep').onclick = () => { closeOv(); if (keep.length) toast('In je kluis'); freeNext(); };
   if ($('rAgain')) $('rAgain').onclick = () => rip(B.P.id, cards.length, deal && dealLeft() >= cards.length);
@@ -4446,7 +4446,7 @@ function spinScreen(B, cards, fin){
     <div class="spg" id="spg" style="--cols:${N > 12 ? 4 : 3}">${cards.map((c, k) => `<div class="spc white" data-k="${k}"><div class="spi"><div class="spb"></div>
       <div class="spf">${imgEl(c)}</div><span class="spv">${eur0(c.v)}</span></div></div>`).join('')}</div>
     <div class="spcap" id="spCap"><span class="soft">Kijk goed…</span></div>
-    <div class="spact"><button class="b-ghost" id="spAll" disabled>Alles omdraaien</button><button class="b-cyan" id="spSell">Verkopen · ${eur(cards.reduce((t, c) => t + c.v, 0) * sellR())}</button><button class="b-gold" id="spNext">Verder</button></div></div>`;
+    <div class="spact"><button class="b-ghost" id="spAll" disabled>Alles omdraaien</button><button class="b-cyan" id="spSell">Verkopen · ${eur(cards.filter(c => !c.one).reduce((t, c) => t + c.v, 0) * sellR())}${cards.some(c => c.one) ? ' <small>(1/1 blijft)</small>' : ''}</button><button class="b-gold" id="spNext">Verder</button></div></div>`;
   // de kaarten zo groot mogelijk maken zonder dat je hoeft te scrollen
   const fit = () => { const g = $('spg'); if (!g) return removeEventListener('resize', fit);
     const W = g.clientWidth, avail = innerHeight - g.getBoundingClientRect().top - 140, GAP = 8; let best = {w:0, c:3};
@@ -4599,11 +4599,11 @@ function boosterSummary(B, cards){
     <div class="acts">
       ${bulk.length ? `<button class="b-gold" id="bsBulk">Verkoop bulk${S.keepAlbum ? '-dubbelen' : ''} onder €1 · +${sv(bulk)}</button>` : ''}
       <button class="b-ghost ${bulk.length ? '' : 'full'}" id="bsKeep">Alles houden</button>
-      ${keep.length ? `<button class="b-cyan full" id="bsAll">Verkoop alles · +${sv(keep)}</button>` : ''}
+      ${keep.length ? `<button class="b-cyan full" id="bsAll">Verkoop alles · +${sv(keep.filter(c => !c.one))}${keep.some(c => c.one) ? ' <small>(1/1 blijft)</small>' : ''}</button>` : ''}
       ${left ? `<button class="b-green full" id="bsNext">Volgend pack uit je box · nog ${left}</button>` : `<button class="b-pink full" id="bsAgain" ${S.bal < B.price ? 'disabled' : ''}>Nog een pack · ${eur(B.price)}</button>`}
     </div></div>`;
   if ($('bsBulk')) $('bsBulk').onclick = () => { sellIds(bulk.map(c => c.u)); closeOv(); };
-  if ($('bsAll')) $('bsAll').onclick = () => { sellIds(keep.map(c => c.u)); closeOv(); };
+  if ($('bsAll')) $('bsAll').onclick = () => { sellIds(keep.filter(c => !c.one).map(c => c.u)); closeOv(); };
   $('bsKeep').onclick = () => { closeOv(); toast('Kaarten in je kluis'); };
   if ($('bsAgain')) $('bsAgain').onclick = () => openBooster(B.id);
   if ($('bsNext')) $('bsNext').onclick = () => openBooster(B.id, true);
@@ -4670,7 +4670,7 @@ function boxSummary(B, all, cost, n, pre){
   const autoV = r2(auto.reduce((s,c)=>s+c.v,0) * sellR());
   if (auto.length){ const au = new Set(auto.map(c => c.u)); S.vault = S.vault.filter(c => !au.has(c.u)); addEur(autoV); S.sold = r2(S.sold + autoV); prog('sell10', auto.length); }
   checkAch(); save(); renderTop();   // het scherm erachter wordt opnieuw getekend als de overlay sluit
-  const diff = r2(tot - cost), bulk = albumSafe(keep.filter(c => c.v < 1)), sv = a => eur(a.reduce((s,c)=>s+c.v,0) * sellR()), left = S.sealed[B.id]?.n || 0, tops = keep.filter(isTop).sort((a, b) => b.v - a.v), rest = keep.filter(c => !isTop(c));
+  const diff = r2(tot - cost), bulk = albumSafe(keep.filter(c => c.v < 1)), sv = a => eur(a.reduce((s,c)=>s+c.v,0) * sellR()), left = S.sealed[B.id]?.n || 0, tops = keep.filter(c => isTop(c) && !c.one).sort((a, b) => b.v - a.v), rest = keep.filter(c => !isTop(c));
   const hits = {}; for (const c of all) if (!plain(c.r) && c.r !== 'Rare Holo' || c.v >= 5) hits[c.r] = (hits[c.r] || 0) + 1;
   if (diff >= 0){ fanfare(4); confetti(200); }
   $('ov').innerHTML = `<div class="win" style="max-width:720px">
@@ -4690,7 +4690,7 @@ function boxSummary(B, all, cost, n, pre){
     </div>` : `<div class="acts">
       ${bulk.length ? `<button class="b-gold" id="bxBulk">Verkoop bulk${S.keepAlbum ? '-dubbelen' : ''} onder €1 · +${sv(bulk)}</button>` : ''}
       <button class="b-ghost ${bulk.length ? '' : 'full'}" id="bxKeep">Alles houden</button>
-      ${keep.length ? `<button class="b-cyan full" id="bxAll">Verkoop alles · +${sv(keep)}</button>` : ''}
+      ${keep.length ? `<button class="b-cyan full" id="bxAll">Verkoop alles · +${sv(keep.filter(c => !c.one))}${keep.some(c => c.one) ? ' <small>(1/1 blijft)</small>' : ''}</button>` : ''}
     </div>`}</div>`;
   if ($('tpGo')){ const sell = new Set();
     const upd = () => { const a = tops.filter((c, k) => sell.has(k));
@@ -4701,9 +4701,9 @@ function boxSummary(B, all, cost, n, pre){
       $('tpK').onclick = () => { sell.clear(); upd(); }; $('tpS').onclick = () => { tops.forEach((c, k) => sell.add(k)); upd(); }; }
     const go = nx => { const ids = tops.filter((c, k) => sell.has(k)).map(c => c.u); if (ids.length) sellIds(ids); closeOv(); if (!ids.length) toast('Kaarten in je kluis'); if (nx) setTimeout(() => quickOpen(B.id), 250); };
     $('tpGo').onclick = () => go(false); if ($('tpNx')) $('tpNx').onclick = () => go(true); upd(); }
-  if ($('bxNext')) $('bxNext').onclick = () => { sellIds(keep.map(c => c.u)); closeOv(); setTimeout(() => quickOpen(B.id), 250); };
+  if ($('bxNext')) $('bxNext').onclick = () => { sellIds(keep.filter(c => !c.one).map(c => c.u)); closeOv(); setTimeout(() => quickOpen(B.id), 250); };
   if ($('bxBulk')) $('bxBulk').onclick = () => { sellIds(bulk.map(c => c.u)); closeOv(); };
-  if ($('bxAll')) $('bxAll').onclick = () => { sellIds(keep.map(c => c.u)); closeOv(); };
+  if ($('bxAll')) $('bxAll').onclick = () => { sellIds(keep.filter(c => !c.one).map(c => c.u)); closeOv(); };
   if ($('bxKeep')) $('bxKeep').onclick = () => { closeOv(); toast('Kaarten in je kluis'); };
 }
 
