@@ -1368,7 +1368,7 @@ const PACKS = [
   {gm:'mtg', id:'m-vuur', name:'Vuur', price:5, lvl:1, c:['#e8742c','#7a1408']},
   {gm:'mtg', id:'m-draken', name:'Draken', price:8, lvl:2, c:['#b3261e','#e8b84a'], f:c => c.fl.includes('D'), tag:'Thema'},
   {gm:'mtg', id:'m-goud', name:'Goud', price:10, lvl:2, c:['#e8b84a','#6b4a10']},
-  {gm:'mtg', id:'m-oud', name:'Oude School', price:20, lvl:4, c:['#8a6a44','#2b1d10'], f:c => MOLD.includes(c.set), tag:'1994–1995'},
+  {gm:'mtg', id:'m-oud', name:'Oude School', price:20, lvl:4, c:['#8a6a44','#2b1d10'], f:c => MOLD.includes(c.set), tag:'1993–1996'},
   {gm:'mtg', id:'m-pw', name:'Planeswalker', price:25, lvl:5, c:['#3b3b7a','#b8a2ff'], f:c => c.fl.includes('P'), tag:'Thema'},
   {gm:'mtg', id:'m-slab', name:'Slab', price:30, lvl:6, c:['#c9d6ea','#6f86a8'], f:c => c.p >= 2, slab:true, tag:'Alleen slabs'},
   {gm:'mtg', id:'m-legend', name:'Legendarisch', price:35, lvl:7, c:['#5a3410','#ffcc4d'], f:c => c.fl.includes('L'), tag:'Thema'},
@@ -1849,7 +1849,29 @@ async function fetchMtg(id){
   return out;
 }
 const mtgPush = (id, rows) => { for (const [i,n,p,pf,r,fl,cn] of rows) POOL.push({gm:'mtg', i, n, s:mimg(i), p, rp:pf, r:RNAME[r] || 'Common', fl, cn, set:id}); };
+// alle Magic-boostersets in één bestand (magic.py maakt het elke dag via Scryfall); lukt dat niet, dan zoals vroeger per set
+const MRN = {c:'Common', u:'Uncommon', r:'Rare', m:'Mythic Rare', s:'Special'}, MSINFO = {};
+const MCOL = [['#5a1a1a','#1d2b3a'],['#2f7a3a','#c99a3a'],['#1d3b72','#c9962c'],['#3a1a5a','#2fa38f'],['#7a1a12','#1d3b52'],['#101c4a','#8ab8ff'],['#4a3420','#b08a52'],['#3a0f1f','#8a8f98'],['#0f4c4c','#e8b84a'],['#5a3a10','#ff9a3c']];
+const mgrp = B => B.era === 'coll' ? 'co' : /masters|draft_innovation/.test(MSINFO[bset(B)]?.type || '') ? 'ma' : (y => y >= 2024 ? 'n' : y >= 2020 ? 'y20' : y >= 2015 ? 'y15' : y >= 2008 ? 'y08' : 'y93')(+(MSINFO[bset(B)]?.date || B.year + '').slice(0, 4));
+const MGRP = {n:'Nieuwste (2024 en later)', y20:'2020 – 2023', y15:'2015 – 2019', y08:'2008 – 2014', y93:'Klassiek (1993 – 2007)', ma:'Masters en specials', co:'Collector boosters'};
+async function loadMtgJson(onProg){
+  try {
+    const r = await fetch('magic.json', {cache:'no-cache'}); if (!r.ok) return false;
+    onProg?.(.5);
+    const j = await r.json();
+    j.sets.forEach((x, k) => { MSETS[x.id] = x.name; MSINFO[x.id] = x;
+      if (x.date < '1997') MOLD.includes(x.id) || MOLD.push(x.id);
+      const era = x.date >= '2024-02-09' ? 'play' : x.date < '2008-10' ? 'vint' : 'draft', c = MCOL[k % MCOL.length], old = BOOSTERS.find(b => b.id === x.id);
+      if (old) old.date = x.date; else BOOSTERS.push({gm:'mtg', id:x.id, name:x.name, year:+x.date.slice(0, 4), date:x.date, price:0, era, c});
+      const oc = BOOSTERS.find(b => b.id === x.id + '-c'); if (oc) oc.date = x.date; else if (x.coll) BOOSTERS.push({gm:'mtg', id:x.id + '-c', set:x.id, name:x.name + ' Collector', year:+x.date.slice(0, 4), date:x.date, price:0, era:'coll', c:[c[0], '#ffd34d']});
+      for (const [i, n, p, pf, rr, fl, cn] of j.cards[k]) POOL.push({gm:'mtg', i, n:fl.includes('S') ? n + ' · genummerd' : n, s:mimg(i), p, rp:pf, r:MRN[rr] || 'Common', fl, cn, set:x.id});
+    });
+    onProg?.(1);
+    return true;
+  } catch { return false; }
+}
 async function loadMtg(onProg){
+  if (await loadMtgJson(onProg)) return true;
   const ids = Object.keys(MSETS), q = [...ids], failed = []; let done = 0;
   const work = async () => { while (q.length){ const id = q.shift();
     try { mtgPush(id, await fetchMtg(id)); } catch { failed.push(id); }
@@ -2034,7 +2056,7 @@ const LBIG = /Enchanted|Epic|Iconic/;
 // pools, album en kluisprijzen opbouwen voor één spel
 function setupGame(gm){
   const mine = POOL.filter(c => gmOf(c) === gm);
-  MPG[gm] = mine.filter(c => c.p >= .1 && (gm !== 'mtg' || ((c.fl.includes('b') || c.fl.includes('v')) && !c.fl.includes('F'))));
+  MPG[gm] = mine.filter(c => c.p >= .1 && (gm !== 'mtg' || ((c.fl.includes('b') || c.fl.includes('v')) && !c.fl.includes('F') && !c.fl.includes('S'))));
   if (gm === 'pkm') MP = MPG.pkm;
   for (const c of mine) BYID.set(c.i, c);
   if (gm === 'pkm'){ for (const c of mine) if (!c.fl?.includes('M')) (SETCARDS[c.set] ||= []).push(c); }   // Japanse Master Ball-patronen tellen niet voor het album
@@ -2813,13 +2835,14 @@ const ago = (k, n) => k === 1 ? 'elk pack' : '1 op ' + Math.max(2, Math.round(1/
 const BD = {};
 // Magic: kaartgroepen per set
 function mdata(B){
-  const all = bySet(bset(B)).filter(c => c.gm === 'mtg'), bo = all.filter(c => c.fl.includes('b'));
+  const all0 = bySet(bset(B)).filter(c => c.gm === 'mtg'), all = all0.filter(c => !c.fl.includes('S')), bo = all.filter(c => c.fl.includes('b'));
   const base = bo.filter(c => !c.fl.includes('v') && !c.fl.includes('l'));
   const grp = a => Object.values(a.reduce((m, c) => ((m[c.n] ||= []).push(c), m), {}));   // versies van dezelfde kaart delen één plek
   const by = r => grp(base.filter(c => c.r === r));
   const d = {all, C:by('Common'), U:by('Uncommon'), R:by('Rare'), M:[...by('Mythic Rare'), ...by('Special')],
     L:grp(all.filter(c => c.fl.includes('l') && !c.fl.includes('F'))), V:all.filter(c => c.fl.includes('v') && !c.fl.includes('l') && /Rare|Special/.test(c.r) && (B.era === 'coll' || !c.fl.includes('F'))),
     VCU:all.filter(c => c.fl.includes('v') && !c.fl.includes('l') && /Common|Uncommon/.test(c.r))};
+  if (!d.C.length) d.C = d.U.length ? d.U : d.R.length ? d.R : d.M.length ? d.M : grp(all.filter(c => !c.fl.includes('l')));   // sets zonder commons
   if (!d.U.length) d.U = d.C; if (!d.R.length) d.R = d.U; if (!d.M.length) d.M = d.R; if (!d.L.length) d.L = d.C;
   const coll = B.era === 'coll';
   if (!coll) d.VCU = d.VCU.filter(c => !c.fl.includes('F'));
@@ -2827,6 +2850,8 @@ function mdata(B){
   d.top = [...(coll ? all : [...bo, ...d.V])].filter(c => !c.fl.includes('l')).sort((a,b) => (coll ? Math.max(b.p, b.rp) - Math.max(a.p, a.rp) : b.p - a.p)).filter(c => !seen.has(c.n) && seen.add(c.n)).slice(0, 5);
   d.art = [...base].sort((a,b) => b.p - a.p).find(c => /Rare/.test(c.r)) || base[0];
   d.Vw = mkW(d.V); d.VCUw = mkW(d.VCU); d.k = 1;
+  d.S = coll ? all0.filter(c => c.fl.includes('S')) : []; d.sp = 1 / 400;   // genummerde kaarten: alleen in collector boosters, ongeveer 1 op 400 packs
+  if (d.S.length) d.top = [...d.S].sort((a, b) => Math.max(b.p, b.rp) - Math.max(a.p, a.rp)).slice(0, 2).concat(d.top).slice(0, 5);
   return d;
 }
 // speciale varianten: duurdere versies zijn zeldzamer (gewicht 1/wortel(prijs))
@@ -2860,7 +2885,8 @@ function genMtg(B){
     for (let j=0;j<2;j++) add(d.VCU.length && R() < Math.min(1, 2 * k) ? pw(d.VCUw) : P(d.U), 1, 'w');
     for (let j=0;j<2;j++) add(R() < .6 * k && d.V.length ? V() : P(R() < .2 ? d.M : d.R), 0, 'h');
     add(P(R() < .2 ? d.M : d.R), 1, 'h');
-    add(d.V.length && R() < k ? V() : P(d.M), 1, 'h');
+    if (d.S.length && R() < d.sp) add(pick(d.S), 1, 'h');
+    else add(d.V.length && R() < k ? V() : P(d.M), 1, 'h');
   }
   return out;
 }
@@ -3195,7 +3221,8 @@ function bdata0(B){
     return d; }
   if (B.gm === 'mtg'){
     const d = BD[B.id] = mdata(B), sim = n => { let t = 0; for (let j = 0; j < n; j++) t += genMtg(B).reduce((s,c)=>s+c.v,0); return t / n; };
-    d.ev = sim(1500);
+    d.ev = sim(B.price ? 1500 : 600);
+    if (!B.price) B.price = Math.max(1, Math.ceil(d.ev / .88 * 2) / 2);   // sets zonder vaste richtprijs
     if (B.era !== 'vint' && d.ev > .95 * B.price){   // dure varianten zeldzamer maken tot een pack gemiddeld hooguit 95% van de prijs oplevert
       let lo = .3, hi = 1; for (let j = 0; j < 7; j++){ d.k = (lo + hi) / 2; if (sim(500) > .95 * B.price) hi = d.k; else lo = d.k; }
       d.k = lo; d.ev = sim(1500);
@@ -3483,18 +3510,21 @@ function renderBoosters(){
   $('jpSeg').hidden = !pk || !BOOSTERS.some(B => inGame(B) && sp.is(B));
   if (pk) { const bs = $('jpSeg').querySelectorAll('button'); bs[0].textContent = sp.a; bs[1].textContent = sp.b; $('boostSub').textContent = jpOn ? sp.subB : sp.subA; }
   document.querySelectorAll('#jpSeg button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.jp === '1') === jpOn));
-  const intl = S.game === 'pkm' && !jpOn, eg = intl ? S.eraf || '' : '', bg = B => eGrp(B.era === 'wotc' ? 1999 : B.date ? +B.date.slice(0, 4) : B.year);
-  $('eraSel').hidden = !intl;
+  const mt = S.game === 'mtg' && Object.keys(MSINFO).length > 20;
+  const intl = S.game === 'pkm' && !jpOn, eg = intl ? S.eraf || '' : mt ? S.erafM ?? 'n' : '', bg = mt ? mgrp : B => eGrp(B.era === 'wotc' ? 1999 : B.date ? +B.date.slice(0, 4) : B.year);
+  $('eraSel').hidden = !intl && !mt;
+  if (mt){ const n = {}; for (const B of BOOSTERS) if (B.gm === 'mtg' && inPool(B)) n[mgrp(B)] = (n[mgrp(B)] || 0) + 1;
+    $('eraSel').innerHTML = `<option value="">Alle sets (${Object.values(n).reduce((a, b) => a + b, 0)})</option>` + Object.keys(MGRP).filter(k => n[k]).map(k => `<option value="${k}" ${k === eg ? 'selected' : ''}>${MGRP[k]} (${n[k]})</option>`).join(''); }
   if (intl){ const n = {}; for (const B of BOOSTERS) if (!B.gm && !B.jp) n[bg(B)] = (n[bg(B)] || 0) + 1;
     $('eraSel').innerHTML = `<option value="">Alle sets (${Object.values(n).reduce((a, b) => a + b, 0)})</option>` + Object.keys(EGRP).filter(k => n[k]).map(k => `<option value="${k}" ${k === eg ? 'selected' : ''}>${EGRPT[k]} (${n[k]})</option>`).join(''); }
-  $('boosters').innerHTML = BOOSTERS.filter(B => inGame(B) && (!pk || sp.is(B) === jpOn) && (!eg || bg(B) === eg) && inPool(B)).sort((a, b) => pk && (jpOn || sp.newest || intl) ? (b.date || b.year + '') .localeCompare(a.date || a.year + '') : 0).map(B => { const d = bdata(B), n = S.sealed[B.id]?.n;
+  $('boosters').innerHTML = BOOSTERS.filter(B => inGame(B) && (!pk || sp.is(B) === jpOn) && (!eg || bg(B) === eg) && inPool(B)).sort((a, b) => mt ? (b.date || b.year + '').localeCompare(a.date || a.year + '') : pk && (jpOn || sp.newest || intl) ? (b.date || b.year + '') .localeCompare(a.date || a.year + '') : 0).map(B => { const d = bdata(B), n = S.sealed[B.id]?.n;
     return `<button class="bt" data-b="${B.id}" style="position:relative">${n ? `<span class="sbadge">${n} ongeopend</span>` : ''}${chaseOf(B) ? `<span class="chb">${chaseOf(B).ico} ${esc(chaseOf(B).n)}</span>` : ''}${bstHTML(B)}<h3>${esc(B.name)}</h3><div class="bp"><span class="era">${B.year}</span><b>${bprice(B) < B.price ? `<s class="soft" style="font-size:.7em">${eur(B.price)}</s> ` : ''}${eur(bprice(B))}</b></div>${evTag(B, bprice(B))}</button>`; }).join('');
 }
 $('boosters').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (b) boosterSheet(b.dataset.b); });
 // twee soorten boosters binnen één spel: Pokémon internationaal/Japans, Star Wars Unlimited/Destiny
 const SPLIT = {pkm:{key:'jp', a:'Engels', b:'Japans 🇯🇵', is:B => !!B.jp, subA:'10 kaarten per pack · scheur zelf open', subB:'5 kaarten per pack (151: 7, high class: 10) · Japans'},
   sw:{key:'swd', a:'Unlimited', b:'Destiny', is:B => B.era === 'swd', newest:true, subA:'16 kaarten per pack · scheur zelf open', subB:'5 kaarten per pack · 2016–2019'}};
-$('eraSel').onchange = e => { S.eraf = e.target.value; save(); renderBoosters(); };
+$('eraSel').onchange = e => { if (S.game === 'mtg') S.erafM = e.target.value; else S.eraf = e.target.value; save(); renderBoosters(); };
 $('jpSeg').addEventListener('click', e => { const b = e.target.closest('[data-jp]'); if (!b) return; S[SPLIT[S.game].key] = b.dataset.jp === '1'; save(); tick(); renderBoosters(); });
 $('sealed').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (b) boosterSheet(b.dataset.b); });
 $('shopSeg').addEventListener('click', e => { const b = e.target.closest('[data-shop2]'); if (!b) return; S.shop = b.dataset.shop2; save(); tick(); renderPacks(); });
@@ -3533,7 +3563,8 @@ function boosterSheet(id){
     const MOD = {play:[['Mythic Rare', .135 + .03], ['Borderless of showcase rare', (.08 + .026) * k], ['Foil rare of mythic', .12], ['Extra rare (wildcard)', .16]],
       draft:[['Mythic Rare', .125], ['Borderless of showcase rare', .03 * k], ['Foil', .33]],
       vint:[['Rare', 1]], coll:[['Borderless of showcase rare', 1 - (1 - .6 * k) ** 2 * (1 - k)], ['Foil rare of mythic', 1], ['Mythic Rare', .45]]};
-    odds.push(...MOD[B.era].filter(([r]) => !/Borderless/.test(r) || d.V.length)); }
+    odds.push(...MOD[B.era].filter(([r]) => !/Borderless/.test(r) || d.V.length));
+    if (d.S?.length) odds.push(['Genummerde kaart (' + d.S.length + ' soorten)', d.sp]); }
   $('sheetIn').innerHTML = `<div class="hd"><h2>${esc(B.name)}</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
     <div style="display:flex;gap:14px;align-items:flex-start">
       <div style="width:110px;flex:none">${bstHTML(B)}</div>
@@ -4094,7 +4125,7 @@ setTimeout(() => dropLoad(true), 2000);
 const DROP_NEWS = ['🔥 <b>Weekdrop</b>: elke vrijdag om 20:00 een gelimiteerd pack met maar 50 stuks voor iedereen samen (€40, max 2 per speler): 5 kaarten plus een gegarandeerde topkaart. De eerste staat nu klaar, tot 4 januari. Op is op!', '💎 <b>Maanddrop</b>: elke maand op de 15e om 19:00 het premium pack met de hoogste kansen: 5 kaarten plus 2 gegarandeerde toppers uit de duurste kaarten. Maar 25 stuks, €150, 1 per speler.'];
 const SP_NEWS = ['🏆 <b>Gelukkig nieuwjaar! De seizoenspas heeft nu 100 trappen</b>. Punten: pack +5, dagbonus +10, missie +10 (elk maximaal 4× per dag), ruil +15, grader +10. Op trap 50 en 75 wachten grote beloningen, op trap 100 de topkaart.', '🎯 <b>Dagelijkse uitdaging</b>: elke dag opent iedereen gratis een pack uit dezelfde Pokémon-set. Wie de meeste waarde trekt, wint 50 diamanten en een badge. Je vindt hem bovenaan bij de packs.', '❤️ <b>Verlanglijst</b>: tik op ♡ bij een kaart in een album. Trekt een vriend die kaart, dan krijg je een melding en kun je meteen vragen om te ruilen.', '💶 <b>Uitgavenoverzicht</b>: in je profiel zie je wat je vandaag, deze week en in totaal uitgaf, tegenover de waarde die je trok.'];
 const LATE_NEWS = ['🔨 <b>Veilinghuis</b> (Vrienden → Veiling): zet een kaart op de veiling en laat je vrienden tegen elkaar opbieden.', '📦 <b>Verzegeld beleggen</b>: bewaar booster boxes, tins en ETB\'s verzegeld in je kluisbox; de waarde volgt de echte marktprijs.', '⚡ <b>Happy hour</b>: elke dag 30 minuten dubbele kans op toppers, op een verrassend moment. Met meldingen krijg je een seintje.', '🎨 <b>Eigen stijl</b> (Profiel): koop kaarthoesjes, een profielrand en een openanimatie met je diamanten.'];
-const ONE_NEWS = ['📦 <b>Snel openen in reeksen van 500</b>: na elke reeks kies je welke toppers je verkoopt, en met één tik open je de volgende 500.', '💍 <b>Jacht op de 1/1</b> (Vrienden → Toppulls): zes kaarten bestaan maar één keer, nu ook de Gold Star Charizard, de kristallen Lugia, Underground Sea en de Enchanted Elsa. Je ziet wie welke heeft en welke nog vrij in de packs zitten.', '💰 <b>Bieden op een 1/1</b>: heeft een vriend een 1/1 die jij wilt? Doe een bod. Je vriend krijgt een melding en kiest of hij verkoopt. Bij een weigering krijg je je geld terug.'];
+const ONE_NEWS = ['🧙 <b>Magic volledig</b>: alle Magic-boostersets van Alpha (1993) tot nu, 173 sets met hun eigen boosters, albums en collector boosters. Kies bovenaan het tijdperk. In collector boosters zitten nu ook alle <b>genummerde kaarten</b> (ongeveer 1 op 400 packs), tot meer dan €2.000 per stuk.', '📦 <b>Snel openen in reeksen van 500</b>: na elke reeks kies je welke toppers je verkoopt, en met één tik open je de volgende 500.', '💍 <b>Jacht op de 1/1</b> (Vrienden → Toppulls): zes kaarten bestaan maar één keer, nu ook de Gold Star Charizard, de kristallen Lugia, Underground Sea en de Enchanted Elsa. Je ziet wie welke heeft en welke nog vrij in de packs zitten.', '💰 <b>Bieden op een 1/1</b>: heeft een vriend een 1/1 die jij wilt? Doe een bod. Je vriend krijgt een melding en kiest of hij verkoopt. Bij een weigering krijg je je geld terug.'];
 const NEWS = {61:ONE_NEWS, 60:['⚙️ <b>Nieuwe instelling: alles automatisch verkopen behalve toppers</b>. Zet het aan in Profiel → Instellingen → Automatisch verkopen → <i>Alles behalve toppers</i>. Na het openen verkoopt de app meteen al je gewone kaarten, en kies jij welke toppers je houdt (vanaf €100, roze en goud, 1/1\'s en slabs). Zo blijft je kluis leeg en de app snel.', '💎 <b>Zelf kiezen welke toppers je verkoopt</b>: na <i>Open snel</i> zie je op het einde al je toppers. Tik op een topper om te kiezen: houden of verkopen. Alle andere kaarten volgen je instelling <i>automatisch verkopen</i>. Zo blijft je kluis klein en de app vlot.<video src="nieuw-toppers.mp4" autoplay muted loop playsinline></video>', '💰 <b>Verkoop alles verkoopt weer alles</b> na een booster, mystery pack of drop, ook je toppers.'], 58:['✨ <b>Draaiende kaarten</b>: na het openscheuren liggen je kaarten omgekeerd. Ze draaien, flitsen door de kleuren en vallen één voor één stil op de kleur van hun zeldzaamheid. Daarna draai je ze om. Goud is een topper!', '🏆 <b>Finale bij snel openen</b>: na 500 packs draaien eerst je 12 beste kaarten, daarna volgt het overzicht.', '⚙️ Liever scheuren zoals vroeger? Zet het uit in Profiel → Instellingen.'], 57:['⚡ <b>Performance update</b>: openen en verkopen in grote aantallen gaat nu veel vlotter.', '🌊 <b>Vloeiend bij grote aantallen</b>: snel openen gebeurt stukje per stukje op de achtergrond, en elke kaart staat meteen veilig in je kluis. "Verkoop alles" bij duizenden kaarten gaat in een oogwenk.', '🪶 <b>Lichte modus</b> (Profiel → Instellingen): geen confetti en minder animaties. Vlotter bij veel packs na elkaar en zuiniger voor je batterij.'], 56:['🔧 <b>Veilig snel openen</b>: "Open snel" opent nu hoogstens 500 packs per keer en zet de kaarten meteen veilig in je kluis. Heb je er meer, tik dan gewoon nog eens. Zo loopt de app niet meer vast bij duizenden packs tegelijk.', '💾 <b>Bewaren op de achtergrond</b>: je voortgang wordt nu bewaard in de grote opslag van je iPhone, zonder limiet en zonder dat de app even stilvalt.'], 55:['⚡ <b>Performance update</b>: door de vele packs van de laatste dagen zijn jullie kluizen enorm gegroeid. Daardoor werd de app trager en raakte de opslag van je iPhone bijna vol. Deze update pakt dat aan:', '💾 <b>Kleiner opslaan</b>: je voortgang neemt nu ongeveer 2,5 keer minder plaats in, zodat de opslag van je iPhone niet meer volloopt.', '🚀 <b>Sneller opstarten en bewaren</b>: de app start sneller op en bewaart slimmer, zodat snel packs openen en verkopen niet meer hapert. Ook de albums en de packprijzen worden veel sneller berekend.', '🧹 <b>Ruim op</b> (nieuw in je kluis): verkoop in één tik al je dubbele kaarten. Van elke kaart blijft je duurste exemplaar staan, zodat je albums vol blijven. Kies zelf: alleen onder €1, €5, €20 of alles. Een kleinere kluis maakt de app nog sneller.'], 54:['☁️ <b>Cloud-backup</b>: je voortgang wordt nu elke 10 minuten en bij het sluiten van de app automatisch op de server bewaard. In Profiel zie je de laatste backup, kun je een oudere versie terugzetten en vind je je herstelcode voor een nieuw toestel.'], 53:['🧙 <b>Magic-packs terug</b>: na de vorige update ontbraken er Magic-packs omdat Scryfall even te veel verzoeken kreeg. De app probeert het nu opnieuw tot alles binnen is, en bewaart de kaartlijsten veilig.'], 52:['🛟 <b>Opslag-fix</b>: met heel veel kaarten raakte de opslag van je iPhone vol, waardoor je voortgang soms niet bewaard werd. Nu staat er altijd een reservekopie klaar en waarschuwt de app als de opslag vol is.'], 51:['⚡ <b>Performance update</b>: selecteren en verkopen in je kluis en een booster box openen haperen niet meer, ook met duizenden kaarten. De kluis laadt de kaarten bij terwijl je scrolt.'], 50:['💍 <b>Echt maar één 1/1</b>: The One Ring 1/1 en de 1st Edition Charizard PSA 10 bestaan nu maar één keer voor alle spelers samen. Wie hem trekt, is de enige eigenaar, en hij zit dan in geen enkel pack meer. Verkoopt de eigenaar hem, dan komt hij terug in de packs. In het pack-venster zie je wie hem heeft.'], 48:['🎁 <b>Kerstkalender-pack</b>: alleen op 24, 25 en 26 december! Echte kerstkaarten uit de Pokémon Holiday Calendars, met een kans op de kerst-Pikachu. Je vindt het bovenaan bij de packs.'], 47:['🤝 <b>Ruilen in de app</b>: bied een kaart aan een vriend aan. Die krijgt meteen een melding en ziet bovenaan een balk "… wil met je ruilen". Geen codes meer kopiëren en plakken.'], 49:['🔥 <b>Legendarische kaarten</b>: de beroemdste kaarten hebben een gouden label in de winkel: de Base Set Charizard, Gold Star Charizard, de kristallen Lugia, Gengar ex, Latias & Latios en The One Ring. In de Base Set zit zelfs een piepkleine kans op een 1st Edition Charizard PSA 10 van €386.000.', '🏆 <b>Hall of Fame</b>: bij Vrienden → Toppulls staan de grootste pulls ooit, voor altijd bewaard.'], 45:['💶 <b>Je budget altijd in beeld</b>: de kop van elk venster blijft bovenaan staan als je scrolt. Zo zie je ook bij de booster boxes en bundels altijd hoeveel geld en diamanten je nog hebt.'], 43:['💍 <b>The One Ring</b>: in Magic zit The One Ring in de Lord of the Rings-booster, in 5 versies tot €1.026. En de echte genummerde <b>1/1</b> (€1.840.000) kan je ook trekken, met een kans van 1 op 1.000.000.'], 42:['💶 <b>Je saldo bij elk pack</b>: in elk venster (boosters, tins, ETB\'s, boxen) zie je rechtsboven hoeveel geld en diamanten je nog hebt.'], 39:['🔍 <b>Zoeken in je kluis</b>: typ een naam, filter op zeldzaamheid of waarde, en "Alles selecteren" pakt alleen wat je ziet. Tik op een kaart en daarna op de afbeelding om hem groot en scherp te bekijken.'], 38:['⚡ <b>Performance update</b>: de app start sneller en werkt deels offline, en is zuiniger met je batterij.', '🎬 <b>Meer spanning bij het openen</b>: bij een topper trilt de kaart, wordt het donker en draait hij in slow motion om, met nieuwe geluiden en trillingen.', '✨ <b>Kantel-effect</b>: zet het aan in Profiel en de holo-glans beweegt mee als je je telefoon kantelt.'], 36:['✨ <b>Nieuwe lay-out</b>: de acties staan in een schuifbalk bovenaan, je ziet je packs sneller, de menubalk is ruimer (Upgrade zit nu in de kluis) en de beloningen staan in een handigere volgorde.'], 33:['🔔 <b>Meldingen op je telefoon</b>: zet ze aan in Profiel en krijg een seintje bij elke nieuwe versie.'], 34:['💰 <b>Meer lijn in je geld</b>: bij elk pack zie je hoeveel procent je gemiddeld terugkrijgt, je krijgt een waarschuwing bij grote uitgaven, een pack kost nooit meer dan de duurste kaart erin plus €1000, en er is een spaarpot (€1 per uur) en een noodfonds als je blut bent.'], 35:['🏆 <b>Seizoenspas</b>: verdien punten met packs, je dagbonus en missies, en claim bij Beloning 50 trappen met beloningen tot een gegarandeerde topkaart.', '👤 <b>Profiel van vrienden</b>: tik bij Vrienden op een naam en bekijk hun vitrine, badges en beste pull.', '📲 <b>Persoonlijke meldingen</b>: een seintje bij een ruilvoorstel, als je kaart terug is van de grader en als iemand je inhaalt in de weekcompetitie.', '🎄 Het <b>Kerstpack</b>: 5 kaarten uit alle sets met extra kans op toppers en sneeuw bij het openen. Vanaf 31 december wordt het het Nieuwjaarspack met vuurwerk.', '🎁 <b>Packkist Wrapped 2026</b>: je jaaroverzicht met je beste pull, favoriete spel en geluksdag. Deel het met je vrienden!']};
 function whatsNew(){
   const v = myVer(), seen = S.seenVer || 0; S.seenVer = v; save();
