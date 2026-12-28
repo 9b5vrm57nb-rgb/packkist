@@ -2237,7 +2237,7 @@ const EV_OFF = .1, EV_TIERS = [{n:10, e:10, d:50}, {n:25, e:25, d:100}, {n:50, e
 const weekNum = () => Math.floor((new Date(today() + 'T12:00:00') - new Date('2026-01-05T12:00:00')) / (7 * 864e5));   // 5 jan 2026 is een maandag
 const ROT = ['pkm','mtg','lor','op','rb','fk','pw','sw','db'], rotG = g => GAMES[g] ? g : ({db:'mtg', fk:'lor', pw:'mtg', rb:'pkm', sw:'lor'})[g] || 'pkm';   // verwijderde spellen: hun beurt gaat naar een ander spel
 const evGame = () => { const K = ROT; return rotG(K[((weekNum() * 2 + 1) % K.length + K.length) % K.length]); };
-function evState(){ const wk = weekNum(); if (S.ev?.wk !== wk) S.ev = {wk, gm:evGame(), o:0, cl:[]}; return S.ev; }
+function evState(){ const wk = weekNum(); if (S.ev?.wk !== wk) S.ev = {wk, gm:evGame(), o:0, cl:[]}; if (!GAMES[S.ev.gm]) S.ev.gm = rotG(S.ev.gm); return S.ev; }   // spel verwijderd: het event gaat verder bij een ander spel
 const evWait = () => { const ms = evEnd() - Date.now(), d = Math.floor(ms / 864e5); return d >= 1 ? `${d}d ${Math.floor(ms % 864e5 / 36e5)}u` : fmtWait(ms); };
 const evEnd = () => { const t = new Date(); t.setHours(24, 0, 0, 0); while (t.getDay() !== 1) t.setDate(t.getDate() + 1); return t; };
 const bprice = B => S.game === evGame() && gmOf(B) === evGame() ? r2(B.price * (1 - EV_OFF)) : B.price;   // boosterprijs met eventkorting
