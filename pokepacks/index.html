@@ -1842,13 +1842,14 @@ async function loadEn(){
     return true;
   } catch { return false; }
 }
+let JPP = null;
 async function loadPool(){
-  const jp = loadJp(), en = loadEn();
+  const en = loadEn(); JPP = loadJp();   // Japans: niet wachten, komt op de achtergrond binnen
   const ids = Object.keys(SETS), q = [...ids]; let done = 0, fails = 0;
   const work = async () => { while (q.length){ const id = q.shift();
     try { for (const [i,n,s,p,r,rp] of await fetchSet(id)) POOL.push({i, n, s, p, r, rp, set:id}); } catch { fails++; }
     $('loadbar').style.width = (++done / ids.length * 100) + '%'; } };
-  await Promise.all([work(), work(), work(), work(), jp, en]);
+  await Promise.all([work(), work(), work(), work(), en]);
   return fails < ids.length;
 }
 
@@ -2132,7 +2133,8 @@ function setupGame(gm){
   MPG[gm] = mine.filter(c => c.p >= .1 && (gm !== 'mtg' || ((c.fl.includes('b') || c.fl.includes('v')) && !c.fl.includes('F') && !c.fl.includes('S'))));
   if (gm === 'pkm') MP = MPG.pkm;
   for (const c of mine) BYID.set(c.i, c);
-  if (gm === 'pkm'){ for (const c of mine) if (!c.fl?.includes('M')) (SETCARDS[c.set] ||= []).push(c); }   // Japanse Master Ball-patronen tellen niet voor het album
+  if (gm === 'pkm'){ for (const c of mine) SETCARDS[c.set] = [];   // opnieuw opbouwen (ook als de Japanse kaarten later binnenkomen)
+    for (const c of mine) if (!c.fl?.includes('M')) (SETCARDS[c.set] ||= []).push(c); }   // Japanse Master Ball-patronen tellen niet voor het album
   else if (gm === 'db'){ const seen = new Set();   // album: de gewone versie van elke kaart
     for (const c of mine) if (!/[asg]/.test(c.fl) && !seen.has(c.set + '|' + c.cn)){ seen.add(c.set + '|' + c.cn); (SETCARDS[c.set] ||= []).push(c); } }
   else if (gm === 'sw'){ const seen = new Set();   // album: de gewone versie van elke kaart
@@ -3822,6 +3824,7 @@ function potdInfo(){
 let potdLoading = false;
 async function potdPrep(){   // laadt het spel van vandaag op de achtergrond, zonder van spel te wisselen
   const gm = potdGame(); if (LOADED[gm] || potdLoading) return;
+  if (performance.now() < 15000){ potdLoading = true; setTimeout(() => { potdLoading = false; potdPrep(); }, 15000 - performance.now()); return; }   // niet tijdens het opstarten
   potdLoading = true;
   try { if (await LOADERS[gm]?.()) { setupGame(gm); renderPacks(); } } catch {} finally { potdLoading = false; }
 }
@@ -5888,6 +5891,8 @@ function gonePayout(gm, NAME, sealedRe, freeRe, W = [NAME + '-kaart', NAME + '-k
     else if (!bk) setTimeout(() => { if (BOOTED) backup(); }, 0);
   } catch {}
   BOOTED = true;
+  // het spel waarmee je start tegelijk met Pokémon ophalen in plaats van erna (sneller opstarten bij Magic en Yu-Gi-Oh!)
+  const g0 = S.game !== 'pkm' && GAMES[S.game] && LOADERS[S.game] ? S.game : null, gp = g0 ? LOADERS[g0]() : null;
   const ok = await loadPool();
   if (!ok || !POOL.length){
     $('loadtxt').textContent = 'Kon de kaartprijzen niet ophalen. Controleer je internet.';
@@ -5899,8 +5904,8 @@ function gonePayout(gm, NAME, sealedRe, freeRe, W = [NAME + '-kaart', NAME + '-k
   opPayout();
   if (!S.lkFree){ for (const c of S.vault) delete c.lk; for (const f of freeList()) delete f.lk; S.lkFree = 1; save(); }   // verzamelkaarten uit levelpacks zijn voortaan gewoon te verkopen
   if (S.game !== 'pkm'){
-    $('loadtxt').textContent = GAMES[S.game].name + '-kaarten ophalen…'; $('loadbar').style.width = '0';
-    if (await LOADERS[S.game](f => $('loadbar').style.width = f * 100 + '%')) setupGame(S.game); else S.game = 'pkm';
+    $('loadtxt').textContent = GAMES[S.game].name + '-kaarten ophalen…';
+    if (await (S.game === g0 ? gp : LOADERS[S.game](f => $('loadbar').style.width = f * 100 + '%'))) setupGame(S.game); else S.game = 'pkm';
   }
   applyTheme();
   try { Object.keys(localStorage).filter(k => k.startsWith('pk-s-')).forEach(k => localStorage.removeItem(k)); } catch {}   // kluis volgt de markt
@@ -5908,6 +5913,7 @@ function gonePayout(gm, NAME, sealedRe, freeRe, W = [NAME + '-kaart', NAME + '-k
   drawWheel();
   $('load').remove();
   renderAll();
+  JPP?.then(ok => { if (!ok) return; setupGame('pkm'); TOP3.clear(); if (S.game === 'pkm') renderAll(); });
   if (S.daily.last !== today()) setTimeout(() => toast('Je dagbonus staat klaar!'), 900);
   whatsNew(); applyStyle();
   if (GO_LIVE() && !S.jan1Seen){ S.jan1Seen = S.sp100Seen = S.lateSeen = S.dropSeen = 1; save(); whenFree(() => { $('sheetIn').innerHTML = `<div class="hd"><h2>🎆 De grote nieuwjaarsupdate</h2><button class="x" data-close aria-label="Sluiten">✕</button></div><ul class="newsl">${[...SP_NEWS, ...LATE_NEWS, ...DROP_NEWS, ...(typeof ONE_NEWS !== 'undefined' ? ONE_NEWS : [])].map(t => `<li>${t}</li>`).join('')}</ul><button class="b-gold full" data-close>Top!</button>`; $('sheet').classList.add('on'); }, 1800); }
