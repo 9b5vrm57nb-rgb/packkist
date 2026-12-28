@@ -13,8 +13,8 @@ API = 'https://api.scryfall.com'
 HDR = {'User-Agent': 'packkist-data/1.0', 'Accept': 'application/json'}
 BOOSTER = {'expansion', 'core', 'masters', 'draft_innovation'}
 KIDS = {'masterpiece', 'eternal', 'commander', 'expansion', 'draft_innovation'}
-EXTRA_KIDS = {}
-SKIP = 'Marvel'   # Marvel-sets (Spider-Man, Super Heroes, ...) voorlopig niet in het spel
+EXTRA_KIDS = {'spm': ['mar']}   # Marvel Universe zit in de Spider-Man-boosters maar heeft geen ouderset bij Scryfall
+SKIP = '\x00'   # geen sets overslaan (Marvel zit er weer in)
 MAXEUR = 25000                  # de echte 1/1's (The One Ring) zitten apart in het spel
 RAR = {'common': 'c', 'uncommon': 'u', 'rare': 'r', 'mythic': 'm', 'special': 's', 'bonus': 's'}
 
@@ -98,7 +98,8 @@ def main(out):
             ser = 'serialized' in (c.get('promo_types') or [])
             if c.get('promo') and not ser:
                 continue
-            if kid and not (c.get('booster') or ser):   # uit Commander-decks e.d. alleen wat echt in boosters zit
+            forced = c['set'] in {k for v in EXTRA_KIDS.values() for k in v}   # bonusset die echt in de packs zit, ook al zegt Scryfall het niet
+            if kid and not (c.get('booster') or ser or forced):   # uit Commander-decks e.d. alleen wat echt in boosters zit
                 continue
             if kid and by.get(c['set'], {}).get('set_type') == 'commander' and not ser:
                 continue
