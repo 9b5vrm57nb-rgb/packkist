@@ -20,13 +20,12 @@ self.addEventListener('fetch', e => {
   if (url.searchParams.has('u') || req.cache === 'no-store') return;   // update-check: altijd vers
   if (isPage(req, url)) {
     e.respondWith((async () => {
-      try {
-        const res = await fetch(req);
-        if (res.ok) (await caches.open(CACHE)).put(url.origin + url.pathname, res.clone());
-        return res;
-      } catch {
-        return (await caches.match(url.origin + url.pathname)) || (await caches.match(self.registration.scope + 'index.html')) || Response.error();
-      }
+      const c = await caches.open(CACHE), key = url.origin + url.pathname, hit = await c.match(key);
+      const fresh = fetch(req).then(res => { if (res.ok) c.put(key, res.clone()); return res; }).catch(() => null);
+      // meteen openen uit de cache (snel, ook met slecht bereik); de nieuwe versie staat klaar bij de volgende start.
+      // Na 'vernieuwen' (?v=) of zonder cache: wachten op de server.
+      if (hit && !url.searchParams.has('v')) { e.waitUntil(fresh); return hit; }
+      return (await fresh) || hit || (await caches.match(self.registration.scope + 'index.html')) || Response.error();
     })());
     return;
   }
