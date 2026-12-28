@@ -1146,6 +1146,13 @@ body.lite #fx{display:none}
 .spc.land .spi{animation:spLand .35s ease-out}
 .spc.hit .spb{box-shadow:0 0 30px 10px var(--sc),0 0 60px 18px color-mix(in srgb,var(--sc) 45%,transparent)}
 .spc .spf{transform:rotateY(180deg);background:#ddd}
+@property --na{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes numspin{to{--na:360deg}}
+/* genummerde kaarten: een draaiende regenboogrand met gloed, een kleur die geen andere kaart heeft */
+[data-n="1"]{background:conic-gradient(from var(--na),#ff2e88,#ffd23f,#3dff8f,#19e3ff,#a14dff,#ff2e88)!important;animation:numspin 2.4s linear infinite!important;box-shadow:0 0 12px 2px rgba(255,46,136,.6),0 0 24px 6px rgba(25,227,255,.35)!important}
+.spc.numc .spb{background:conic-gradient(from var(--na),#ff2e88,#ffd23f,#3dff8f,#19e3ff,#a14dff,#ff2e88)!important;animation:numspin 1.6s linear infinite;box-shadow:0 0 30px 10px rgba(255,46,136,.7),0 0 60px 20px rgba(25,227,255,.45)!important}
+.spc.numc .spf{outline:3px solid #ffd23f;box-shadow:0 0 26px 6px rgba(255,46,136,.65)}
+.numb{position:absolute;left:3px;right:3px;top:3px;z-index:2;background:linear-gradient(90deg,#ff2e88,#ffd23f,#19e3ff,#a14dff);color:#120018;border-radius:6px;font-size:10px;font-weight:900;text-align:center;letter-spacing:.04em;padding:1px 0}
 .spc .spf img,.spc .spf .cb{width:100%;height:100%;object-fit:cover}
 .spc .spv{position:absolute;left:50%;bottom:-8px;transform:translate(-50%,0) rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#111c;color:#fff;font-weight:900;font-size:12px;padding:2px 7px;border-radius:999px;white-space:nowrap}
 .spcap{min-height:40px;text-align:center;line-height:1.2}
@@ -2219,6 +2226,7 @@ function mkCard(raw, B){
 }
 function tierOf(v, price){ let k = 0; while (k < 5 && v >= EDGES[k+1]*price) k++; return k; }
 const tc = t => TIERS[t][1];
+const isNum = c => !!(c && (c.one || c.tk || c.tn || /genummerd/.test(c.n || '')));   // 1/1, goud /10, genummerde Magic-kaarten en Grand Master Rares
 const gradeOf = g => GRADES.find(x => x.g === g);
 
 function imgEl(c){ return c.s ? `<img class="cimg" src="${esc(c.s)}" alt="${esc(c.n)}" loading="lazy" decoding="async" ${c.s2 ? ` data-b="${esc(c.s2)}"` : ''} onerror="if(this.dataset.b){this.src=this.dataset.b;this.dataset.b=''}else this.outerHTML='<div class=cb>'+this.alt+'</div>'">` : `<div class="cb">${esc(c.n)}</div>`; }
@@ -2530,7 +2538,7 @@ function renderPacks(){
     $('herop').textContent = S.bal < 2 ? 'Verkoop kaarten, draai het rad of wissel diamanten in.' : `${S.opened} packs geopend · beste pull ${S.best ? S.best.n + ' (' + eur(S.best.v) + ')' : '–'}`; }
   const feed = S.feed.filter(inGame);
   $('feedwrap').hidden = !feed.length;
-  $('feed').innerHTML = feed.map(c => `<div style="--tc:${tc(c.t)}">${cardEl(c)}<span class="tagv">${eur(c.v)}</span></div>`).join('');
+  $('feed').innerHTML = feed.map(c => `<div data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}">${cardEl(c)}<span class="tagv">${eur(c.v)}</span></div>`).join('');
 }
 $('packs').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) openSheet(b.dataset.p); });
 $('dealbox').addEventListener('click', e => { const b = e.target.closest('[data-deal]'); if (b) openSheet(b.dataset.deal, true); });
@@ -2608,7 +2616,7 @@ function runReels(B, rows, titleHTML, labels){
       items[WIN] = rows[r];
       if (Math.random() < .6){ const hb = [...B.bands].reverse().find(b => b.length && b[0].p > B.price*1.5); if (hb) items[WIN + (Math.random()<.5?1:-1)] = mkCard(pick(hb), B); }
       const strip = reel.querySelector('.strip');
-      strip.innerHTML = items.map(c => `<div class="it" style="--tc:${tc(c.t)}">${cardEl(c)}<span class="tagv">${eur0(c.v)}</span></div>`).join('');
+      strip.innerHTML = items.map(c => `<div class="it" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}">${cardEl(c)}<span class="tagv">${eur0(c.v)}</span></div>`).join('');
       const center = reel.clientWidth / 2, step = W + G, jitter = (Math.random() - .5) * W * .8;
       const target = WIN * step + W/2 - center + jitter;
       let last = 0, t0 = 0;
@@ -2691,16 +2699,16 @@ function result(B, cards, price, deal){
   $('ov').innerHTML = `<div class="win">
     <div class="tierlbl" style="--tc:${tc(topT)}">${TIERS[topT][0].toUpperCase()}</div>
     ${slabs.length ? `<div class="slabnote">SLAB! +${3*slabs.length} diamanten</div>` : ''}
-    <div class="cards">${[...cards].sort((a,b) => cards.length > 3 ? b.v - a.v : 0).map(c => `<div class="wc ${cards.length>3?'xs':cards.length>1?'sm':''}" style="--tc:${tc(c.t)}">${cardEl(c)}${cards.length > 3 ? `<span class="tagv">${eur0(c.v)}</span>` : ''}</div>`).join('')}</div>
+    <div class="cards">${[...cards].sort((a,b) => cards.length > 3 ? b.v - a.v : 0).map(c => `<div class="wc ${cards.length>3?'xs':cards.length>1?'sm':''}" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}">${cardEl(c)}${cards.length > 3 ? `<span class="tagv">${eur0(c.v)}</span>` : ''}</div>`).join('')}</div>
     <div><b style="font-size:18px">${cards.length > 3 ? (() => { const b = cards.reduce((a,x) => x.v > a.v ? x : a); return 'Beste: ' + esc(b.n) + (b.g ? ' · slab ' + b.g : '') + ' · ' + cards.length + ' kaarten'; })() : cards.map(c=>esc(c.n) + (c.g ? ' · slab ' + c.g : '')).join(' · ')}</b><div class="soft small">${esc(setName(cards[0].set))}${cards.length>1?' e.a.':''}</div></div>
     <div class="wv" style="color:${diff>=0?'var(--green)':'#fff'}">${eur(tot)}</div>
     <div class="soft">${!cost ? (keep.some(c => c.lk) ? 'Verzamelwaarde · gratis levelpack' : 'Gratis pack van het rad!') : diff >= 0 ? `+${eur(diff)} winst!` : `Betaald ${eur(cost)}`}${auto.length ? ` · ${auto.length} auto-verkocht (+${eur(autoV)})` : ''}</div>
     <div class="acts">
       ${keep.some(c => c.lk) ? `<div class="soft small" style="grid-column:1/-1;text-align:center">Verzamelpack van je level: deze kaarten blijven in je kluis en album en zijn niet te verkopen.</div><button class="b-ghost full" id="rKeep">In mijn verzameling</button>`
-        : keep.length ? `<button class="b-gold" id="rSell">Verkoop · ${eur(keep.reduce((s,c)=>s+c.v,0) * sellR())}</button><button class="b-ghost" id="rKeep">Houden</button>` : `<button class="b-ghost full" id="rKeep">Sluiten</button>`}
+        : keep.length ? `<button class="b-gold" id="rSell">Verkoop · ${eur(keep.filter(c => !c.one).reduce((s,c)=>s+c.v,0) * sellR())}${keep.some(c => c.one) ? ' <small>(1/1 blijft)</small>' : ''}</button><button class="b-ghost" id="rKeep">Houden</button>` : `<button class="b-ghost full" id="rKeep">Sluiten</button>`}
       ${cost ? `<button class="b-pink full" id="rAgain" ${S.bal < cost ? 'disabled' : ''}>Nog een keer · ${eur(cost)}</button>` : ''}
     </div></div>`;
-  const ids = keep.map(c => c.u);
+  const ids = keep.filter(c => !c.one).map(c => c.u);
   if ($('rSell')) $('rSell').onclick = () => { sellIds(ids); closeOv(); freeNext(); };
   $('rKeep').onclick = () => { closeOv(); if (keep.length) toast('In je kluis'); freeNext(); };
   if ($('rAgain')) $('rAgain').onclick = () => rip(B.P.id, cards.length, deal && dealLeft() >= cards.length);
@@ -4340,7 +4348,7 @@ function spinScreen(B, cards, fin){
     <div class="spg" id="spg" style="--cols:${N > 12 ? 4 : 3}">${cards.map((c, k) => `<div class="spc white" data-k="${k}"><div class="spi"><div class="spb"></div>
       <div class="spf">${imgEl(c)}</div><span class="spv">${eur0(c.v)}</span></div></div>`).join('')}</div>
     <div class="spcap" id="spCap"><span class="soft">Kijk goed…</span></div>
-    <div class="spact"><button class="b-ghost" id="spAll" disabled>Alles omdraaien</button><button class="b-cyan" id="spSell">Verkopen · ${eur(cards.reduce((t, c) => t + c.v, 0) * sellR())}</button><button class="b-gold" id="spNext">Verder</button></div></div>`;
+    <div class="spact"><button class="b-ghost" id="spAll" disabled>Alles omdraaien</button><button class="b-cyan" id="spSell">Verkopen · ${eur(cards.filter(c => !c.one).reduce((t, c) => t + c.v, 0) * sellR())}${cards.some(c => c.one) ? ' <small>(1/1 blijft)</small>' : ''}</button><button class="b-gold" id="spNext">Verder</button></div></div>`;
   // de kaarten zo groot mogelijk maken zonder dat je hoeft te scrollen
   const fit = () => { const g = $('spg'); if (!g) return removeEventListener('resize', fit);
     const W = g.clientWidth, avail = innerHeight - g.getBoundingClientRect().top - 140, GAP = 8; let best = {w:0, c:3};
@@ -4351,7 +4359,7 @@ function spinScreen(B, cards, fin){
   const setCol = (el, col) => el.style.setProperty('--sc', col);
   const fast = S.fast || S.lite, t0 = fast ? 150 : 700, gap = fast ? 70 : 230;
   const land = k => { const el = els[k], c = cards[k]; landed.add(k);
-    el.classList.remove('spin', 'white'); setCol(el, tc(c.t)); el.classList.add('land'); if (c.t >= 3) el.classList.add('hit');
+    el.classList.remove('spin', 'white'); setCol(el, tc(c.t)); el.classList.add('land'); if (c.t >= 3) el.classList.add('hit'); if (isNum(c)) el.classList.add('numc', 'hit');
     if (c.t >= 4){ impact(); buzz([40, 40, 200]); } else if (c.t >= 3){ shimmer(); buzz(60); } else tick();
     if (landed.size === N){ clearInterval(cycle); $('spAll').disabled = false; $('spCap').innerHTML = '<b>Tik op een kaart om hem om te draaien</b>'; } };
   const open = k => { if (!landed.has(k) || opened.has(k)) return; const el = els[k], c = cards[k]; opened.add(k);
@@ -4389,7 +4397,7 @@ function stackScreen(B, cards){
     <div class="stkhd"><span id="sCnt"></span><b id="sTot"></b></div>
     <div class="deck" id="deck">${cards.map((c,k) => `<div class="sc" data-k="${k}" style="z-index:${N-k};transform:translate(${(k%3-1)*2}px,${Math.min(k,4)*3}px)">
       <div class="fp ${faceDown.has(k) ? 'down' : ''}"><div class="fr ${c.rev || !plain(c.r) ? 'holo' : ''}"><img loading="lazy" decoding="async" src="${esc(hires(c.s))}" data-s="${esc(c.s)}"${c.s2 ? ` data-b="${esc(c.s2)}"` : ''} alt="${esc(c.n)}" draggable="false" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else if(this.dataset.b){this.src=this.dataset.b;this.dataset.b=''}else this.outerHTML='<div class=cb>'+this.alt+'</div>'"></div>
-      <div class="bk ${c.t >= 3 ? 'gl' : ''}" style="--tc:${tc(c.t)}"></div></div></div>`).join('')}</div>
+      <div class="bk ${c.t >= 3 ? 'gl' : ''}" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}"></div></div></div>`).join('')}</div>
     <div class="scap" id="scap"></div>
     <div class="mini" id="mini"></div>
     <button class="b-ghost" id="skipAll">Alles tonen</button></div>`;
@@ -4430,7 +4438,7 @@ function stackScreen(B, cards){
     if (fp.classList.contains('down')) return flip();
     const el = els[i], c = cards[i];
     el.style.transform = `translate(${dir * 130}%, -10%) rotate(${dir * 25}deg)`; el.classList.add('out');
-    $('mini').insertAdjacentHTML('beforeend', `<div style="--tc:${tc(c.t)}">${imgEl(c)}</div>`);
+    $('mini').insertAdjacentHTML('beforeend', `<div data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}">${imgEl(c)}</div>`);
     tick();
     i++;
     if (i >= N) return setTimeout(() => boosterSummary(B, cards), 350);
@@ -4489,15 +4497,15 @@ function boosterSummary(B, cards){
     <div class="tierlbl" style="--tc:${diff >= 0 ? 'var(--green)' : tc(best.t)}">${diff >= 0 ? 'WINST!' : 'PACK GEOPEND'}</div>
     <div class="sum3"><div><b>${eur(tot)}</b><span>waarde</span></div><div><b>${eur(cost)}</b><span>betaald</span></div><div><b class="${diff>=0?'pos':'neg'}">${diff>=0?'+':''}${eur(diff)}</b><span>verschil</span></div></div>
     ${auto.length ? `<div class="soft small">${auto.length} kaarten auto-verkocht (+${eur(autoV)})</div>` : ''}
-    <div class="rg">${[...cards].sort((a,b) => b.v - a.v).map(c => `<div style="--tc:${tc(c.t)}${auto.includes(c) ? ';opacity:.35' : ''}">${imgEl(c)}<span class="tagv">${eur(c.v)}</span></div>`).join('')}</div>
+    <div class="rg">${[...cards].sort((a,b) => b.v - a.v).map(c => `<div data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}${auto.includes(c) ? ';opacity:.35' : ''}">${imgEl(c)}<span class="tagv">${eur(c.v)}</span></div>`).join('')}</div>
     <div class="acts">
       ${bulk.length ? `<button class="b-gold" id="bsBulk">Verkoop bulk${S.keepAlbum ? '-dubbelen' : ''} onder €1 · +${sv(bulk)}</button>` : ''}
       <button class="b-ghost ${bulk.length ? '' : 'full'}" id="bsKeep">Alles houden</button>
-      ${keep.length ? `<button class="b-cyan full" id="bsAll">Verkoop alles · +${sv(keep)}</button>` : ''}
+      ${keep.length ? `<button class="b-cyan full" id="bsAll">Verkoop alles · +${sv(keep.filter(c => !c.one))}${keep.some(c => c.one) ? ' <small>(1/1 blijft)</small>' : ''}</button>` : ''}
       ${left ? `<button class="b-green full" id="bsNext">Volgend pack uit je box · nog ${left}</button>` : `<button class="b-pink full" id="bsAgain" ${S.bal < B.price ? 'disabled' : ''}>Nog een pack · ${eur(B.price)}</button>`}
     </div></div>`;
   if ($('bsBulk')) $('bsBulk').onclick = () => { sellIds(bulk.map(c => c.u)); closeOv(); };
-  if ($('bsAll')) $('bsAll').onclick = () => { sellIds(keep.map(c => c.u)); closeOv(); };
+  if ($('bsAll')) $('bsAll').onclick = () => { sellIds(keep.filter(c => !c.one).map(c => c.u)); closeOv(); };
   $('bsKeep').onclick = () => { closeOv(); toast('Kaarten in je kluis'); };
   if ($('bsAgain')) $('bsAgain').onclick = () => openBooster(B.id);
   if ($('bsNext')) $('bsNext').onclick = () => openBooster(B.id, true);
@@ -4564,7 +4572,7 @@ function boxSummary(B, all, cost, n, pre){
   const autoV = r2(auto.reduce((s,c)=>s+c.v,0) * sellR());
   if (auto.length){ const au = new Set(auto.map(c => c.u)); S.vault = S.vault.filter(c => !au.has(c.u)); addEur(autoV); S.sold = r2(S.sold + autoV); prog('sell10', auto.length); }
   checkAch(); save(); renderTop();   // het scherm erachter wordt opnieuw getekend als de overlay sluit
-  const diff = r2(tot - cost), bulk = albumSafe(keep.filter(c => c.v < 1)), sv = a => eur(a.reduce((s,c)=>s+c.v,0) * sellR()), left = S.sealed[B.id]?.n || 0, tops = keep.filter(isTop).sort((a, b) => b.v - a.v), rest = keep.filter(c => !isTop(c));
+  const diff = r2(tot - cost), bulk = albumSafe(keep.filter(c => c.v < 1)), sv = a => eur(a.reduce((s,c)=>s+c.v,0) * sellR()), left = S.sealed[B.id]?.n || 0, tops = keep.filter(c => isTop(c) && !c.one).sort((a, b) => b.v - a.v), rest = keep.filter(c => !isTop(c));
   const hits = {}; for (const c of all) if (!plain(c.r) && c.r !== 'Rare Holo' || c.v >= 5) hits[c.r] = (hits[c.r] || 0) + 1;
   if (diff >= 0){ fanfare(4); confetti(200); }
   $('ov').innerHTML = `<div class="win" style="max-width:720px">
@@ -4572,11 +4580,11 @@ function boxSummary(B, all, cost, n, pre){
     <div class="sum3"><div><b>${eur0(tot)}</b><span>waarde</span></div><div><b>${eur0(cost)}</b><span>betaald</span></div><div><b class="${diff>=0?'pos':'neg'}">${diff>=0 ? '+' + eur0(diff) : '−' + eur0(-diff)}</b><span>verschil</span></div></div>
     <div class="soft small">${all.length} kaarten${auto.length ? ` · ${auto.length} auto-verkocht (+${eur(autoV)})` : ''}${Object.keys(hits).length ? ' · ' + Object.entries(hits).map(([r, k]) => k + '× ' + esc(r)).join(', ') : ''}</div>
     <h3 style="align-self:flex-start">Beste pulls</h3>
-    <div class="rg">${sorted.slice(0, 12).map(c => `<div style="--tc:${tc(c.t)}">${imgEl(c)}<span class="tagv">${eur(c.v)}</span></div>`).join('')}</div>
+    <div class="rg">${sorted.slice(0, 12).map(c => `<div data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}">${imgEl(c)}<span class="tagv">${eur(c.v)}</span></div>`).join('')}</div>
     ${pre === 'done' ? `<h3 style="align-self:flex-start;margin-bottom:0">Je toppers · ${tops.length}</h3>   <!-- na snel openen: kies per topper -->
     ${tops.length ? `<div class="soft small" style="align-self:flex-start">Tik op een topper om te kiezen: houden of verkopen.</div>
     <div class="pkq" style="width:100%"><button class="b-ghost" id="tpK">Alles houden</button><button class="b-ghost" id="tpS">Alles verkopen</button></div>
-    <div class="rg tpg" id="tpg">${tops.map((c, k) => `<div data-k="${k}" style="--tc:${tc(c.t)}">${imgEl(c)}<span class="tagv">${eur(c.v)}</span><i class="tpb">📦 Houden</i></div>`).join('')}</div>` : '<div class="soft small" style="align-self:flex-start">Geen toppers in deze reeks.</div>'}
+    <div class="rg tpg" id="tpg">${tops.map((c, k) => `<div data-k="${k}" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}">${imgEl(c)}<span class="tagv">${eur(c.v)}</span><i class="tpb">📦 Houden</i></div>`).join('')}</div>` : '<div class="soft small" style="align-self:flex-start">Geen toppers in deze reeks.</div>'}
     <div class="tprest">🃏 <b>Andere ${rest.length + auto.length} kaarten</b> volgen je instelling <i>automatisch verkopen</i> (${autoLbl().toLowerCase()}):<br>${auto.length} verkocht${auto.length ? ` (+${eur(autoV)})` : ''} · ${rest.length} naar je kluis${rest.length && S.auto < 0 && S.keepAlbum ? ' (nieuw voor je album)' : ''}${!S.auto || S.auto > 0 ? '<br><small class="soft">Tip: zet in Profiel → Instellingen automatisch verkopen op <b>Alles behalve toppers</b>.</small>' : ''}</div>
     <div class="acts">
       <button class="b-gold full" id="tpGo"></button>
@@ -4584,7 +4592,7 @@ function boxSummary(B, all, cost, n, pre){
     </div>` : `<div class="acts">
       ${bulk.length ? `<button class="b-gold" id="bxBulk">Verkoop bulk${S.keepAlbum ? '-dubbelen' : ''} onder €1 · +${sv(bulk)}</button>` : ''}
       <button class="b-ghost ${bulk.length ? '' : 'full'}" id="bxKeep">Alles houden</button>
-      ${keep.length ? `<button class="b-cyan full" id="bxAll">Verkoop alles · +${sv(keep)}</button>` : ''}
+      ${keep.length ? `<button class="b-cyan full" id="bxAll">Verkoop alles · +${sv(keep.filter(c => !c.one))}${keep.some(c => c.one) ? ' <small>(1/1 blijft)</small>' : ''}</button>` : ''}
     </div>`}</div>`;
   if ($('tpGo')){ const sell = new Set();
     const upd = () => { const a = tops.filter((c, k) => sell.has(k));
@@ -4595,9 +4603,9 @@ function boxSummary(B, all, cost, n, pre){
       $('tpK').onclick = () => { sell.clear(); upd(); }; $('tpS').onclick = () => { tops.forEach((c, k) => sell.add(k)); upd(); }; }
     const go = nx => { const ids = tops.filter((c, k) => sell.has(k)).map(c => c.u); if (ids.length) sellIds(ids); closeOv(); if (!ids.length) toast('Kaarten in je kluis'); if (nx) setTimeout(() => quickOpen(B.id), 250); };
     $('tpGo').onclick = () => go(false); if ($('tpNx')) $('tpNx').onclick = () => go(true); upd(); }
-  if ($('bxNext')) $('bxNext').onclick = () => { sellIds(keep.map(c => c.u)); closeOv(); setTimeout(() => quickOpen(B.id), 250); };
+  if ($('bxNext')) $('bxNext').onclick = () => { sellIds(keep.filter(c => !c.one).map(c => c.u)); closeOv(); setTimeout(() => quickOpen(B.id), 250); };
   if ($('bxBulk')) $('bxBulk').onclick = () => { sellIds(bulk.map(c => c.u)); closeOv(); };
-  if ($('bxAll')) $('bxAll').onclick = () => { sellIds(keep.map(c => c.u)); closeOv(); };
+  if ($('bxAll')) $('bxAll').onclick = () => { sellIds(keep.filter(c => !c.one).map(c => c.u)); closeOv(); };
   if ($('bxKeep')) $('bxKeep').onclick = () => { closeOv(); toast('Kaarten in je kluis'); };
 }
 
@@ -4670,7 +4678,7 @@ async function battle(){
       <div><b>Jij</b><div class="wv" style="font-size:32px">${eur(tm)}</div></div>
       <div><b>${esc(rival)}</b><div class="wv" style="font-size:32px">${eur(to)}</div></div>
     </div>
-    <div class="cards">${[...me, ...op].map(c => `<div class="wc sm" style="--tc:${tc(c.t)};width:min(90px,20vw)${won ? '' : ';opacity:.4'}">${cardEl(c)}</div>`).join('')}</div>
+    <div class="cards">${[...me, ...op].map(c => `<div class="wc sm" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)};width:min(90px,20vw)${won ? '' : ';opacity:.4'}">${cardEl(c)}</div>`).join('')}</div>
     <div class="soft">${won ? `Alle ${gain.length} kaarten (${eur(tm+to)}) staan in je kluis. +3 diamanten.` : 'Je rivaal neemt alles mee. Revanche?'}</div>
     <div class="acts"><button class="b-ghost" id="bClose">Sluiten</button><button class="b-pink" id="bAgain" ${S.bal < cost ? 'disabled' : ''}>Revanche · ${eur(cost)}</button></div></div>`;
   $('bClose').onclick = closeOv;
@@ -4767,7 +4775,7 @@ function renderVault(){
 }
 // de kluis tekent 150 kaarten per keer; de rest komt erbij als je naar beneden scrolt (zuinig op een telefoon)
 const VSTEP = 150; let vN = 0;
-const vcHTML = c => `<button class="vc ${sel.has(c.u)?'sel':''}" data-u="${c.u}" style="--tc:${tc(c.t)}" aria-label="${esc(c.n)} ${eur(c.v)}">${cardEl(c)}${c.lk ? '<span class="lkb">Verzamel</span>' : c.gr ? '<span class="lkb trb">Bij grader</span>' : c.au ? '<span class="lkb trb">In veiling</span>' : c.tr ? '<span class="lkb trb">In ruil</span>' : isVit(c.u) ? '<span class="lkb vit">Vitrine</span>' : ''}<span class="tagv">${eur0(c.v)}</span></button>`;
+const vcHTML = c => `<button class="vc ${sel.has(c.u)?'sel':''}" data-u="${c.u}" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}" aria-label="${esc(c.n)} ${eur(c.v)}">${cardEl(c)}${isNum(c) ? '<span class="numb">№ genummerd</span>' : c.lk ? '<span class="lkb">Verzamel</span>' : c.gr ? '<span class="lkb trb">Bij grader</span>' : c.au ? '<span class="lkb trb">In veiling</span>' : c.tr ? '<span class="lkb trb">In ruil</span>' : isVit(c.u) ? '<span class="lkb vit">Vitrine</span>' : ''}<span class="tagv">${eur0(c.v)}</span></button>`;
 function vAppend(){
   const part = vShown.slice(vN, vN + VSTEP); vN += part.length;
   $('vg').insertAdjacentHTML('beforeend', part.map(vcHTML).join(''));
@@ -4851,7 +4859,7 @@ function cardSheet(u){
   const c = S.vault.find(x => x.u === u); if (!c) return;
   $('sheetIn').innerHTML = `<div class="hd"><h2>${esc(c.n)}</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
     <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
-      <button class="wc zoomable" data-zoom="${u}" style="--tc:${tc(c.t)};width:min(200px,50vw);animation:none" aria-label="Groot bekijken">${cardEl(c)}<span class="zoomhint">🔍 Tik om groot te bekijken</span></button>
+      <button class="wc zoomable" data-zoom="${u}" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)};width:min(200px,50vw);animation:none" aria-label="Groot bekijken">${cardEl(c)}<span class="zoomhint">🔍 Tik om groot te bekijken</span></button>
       <div style="flex:1 1 160px"><div class="wv" style="font-size:36px">${eur(c.v)}</div>
         <div class="soft small">${esc(setName(c.set))} · uit ${esc(c.pack || '')}${c.g ? ` · slab ${c.g} (losse kaart ${eur(c.raw)})` : ''}</div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
@@ -4932,14 +4940,14 @@ function renderVitr(){
   $('vitr').innerHTML = `<div class="vitr"><div class="vhd"><div><b>Vitrine</b><span>${L.length ? `${L.length}/${VIT_MAX} · ${eur(tot)}` : 'Zet hier je mooiste kaarten neer'}</span></div>
       <div class="vbt"><button data-vpick>Kiezen</button><button data-vauto>Duurste</button><button data-vshow ${L.length ? '' : 'disabled'}>Toon</button><button data-go="up">Upgrade</button></div></div>
     <div class="vglass">${[...Array(VIT_MAX)].map((_, k) => { const c = cs[k];
-      return c ? `<button class="vsl" data-vu="${c.u}" style="--tc:${tc(c.t)}"><div class="vcd">${cardEl(c)}</div><span>${eur0(c.v)}</span></button>`
+      return c ? `<button class="vsl" data-vu="${c.u}" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}"><div class="vcd">${cardEl(c)}</div><span>${eur0(c.v)}</span></button>`
         : `<button class="vsl vem" data-vpick aria-label="Kaart kiezen"><i>+</i></button>`; }).join('')}</div></div>`;
 }
 function vitPicker(){
   const L = vitList(), a = S.vault.filter(inGame).sort((x, y) => y.v - x.v).slice(0, 120);
   $('sheetIn').innerHTML = `<div class="hd"><h2>Kies je vitrine</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
     <p class="soft small">${L.length}/${VIT_MAX} gekozen · tik om toe te voegen of weg te halen${S.vault.filter(inGame).length > 120 ? ' · je 120 duurste kaarten' : ''}</p>
-    <div class="vpk">${a.map(c => `<button class="${L.includes(c.u) ? 'on' : ''}" data-vtog="${c.u}" style="--tc:${tc(c.t)}">${cardEl(c)}<span class="tagv">${eur0(c.v)}</span>${L.includes(c.u) ? `<b>${L.indexOf(c.u) + 1}</b>` : ''}</button>`).join('')}</div>
+    <div class="vpk">${a.map(c => `<button class="${L.includes(c.u) ? 'on' : ''}" data-vtog="${c.u}" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}">${cardEl(c)}<span class="tagv">${eur0(c.v)}</span>${L.includes(c.u) ? `<b>${L.indexOf(c.u) + 1}</b>` : ''}</button>`).join('')}</div>
     <div class="buy" style="grid-template-columns:1fr"><button class="b-pink" data-close>Klaar</button></div>`;
   $('sheet').classList.add('on');
 }
@@ -4947,7 +4955,7 @@ function vitShow(){
   const cs = vitList().map(u => S.vault.find(c => c.u === u)), G = GAMES[S.game], tot = cs.reduce((s, c) => s + c.v, 0);
   const ov = $('ov'); ov.classList.add('on'); document.body.style.overflow = 'hidden';
   ov.innerHTML = `<div class="vshow" id="vshow"><div class="vst"><svg><use href="#${G.icon}"/></svg><div><b>Mijn ${esc(G.name)}-vitrine</b><span>${new Date().toLocaleDateString('nl-NL', {day:'numeric', month:'long', year:'numeric'})}</span></div></div>
-    <div class="vsg n${cs.length}">${cs.map(c => `<figure style="--tc:${tc(c.t)}"><div class="vcd">${cardEl(c)}</div><figcaption><b>${esc(c.n)}</b><span>${eur(c.v)}</span></figcaption></figure>`).join('')}</div>
+    <div class="vsg n${cs.length}">${cs.map(c => `<figure data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}"><div class="vcd">${cardEl(c)}</div><figcaption><b>${esc(c.n)}</b><span>${eur(c.v)}</span></figcaption></figure>`).join('')}</div>
     <div class="vsf"><span>Totale waarde</span><b>${eur(tot)}</b><small>Packkist</small></div>
     <p class="vhint">Maak een screenshot om te delen · tik om te sluiten</p></div>`;
   ov.querySelector('#vshow').onclick = closeOv;
@@ -5011,7 +5019,7 @@ $('ugIn').onclick = () => {
   if (ugBusy) return;
   const a = S.vault.filter(c => inGame(c) && canPick(c)).sort((x,y)=>y.v-x.v);
   $('sheetIn').innerHTML = `<div class="hd"><h2>Kies een kaart</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
-    <div class="vg">${a.length ? a.map(c => `<button class="vc" data-pick="${c.u}" style="--tc:${tc(c.t)}">${cardEl(c)}<span class="tagv">${eur0(c.v)}</span></button>`).join('') : '<div class="empty" style="grid-column:1/-1">Je kluis is leeg.</div>'}</div>`;
+    <div class="vg">${a.length ? a.map(c => `<button class="vc" data-pick="${c.u}" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}">${cardEl(c)}<span class="tagv">${eur0(c.v)}</span></button>`).join('') : '<div class="empty" style="grid-column:1/-1">Je kluis is leeg.</div>'}</div>`;
   $('sheet').classList.add('on');
 };
 function sheetPick(u){ ugCard = u; $('sheet').classList.remove('on'); renderUp(); }
@@ -5591,7 +5599,7 @@ function trPicker(title, cb){
   const L = S.vault.filter(c => canPick(c)).sort((a, b) => (trWant ? (b.i === trWant) - (a.i === trWant) || (b.n === trWantN) - (a.n === trWantN) : 0) || b.v - a.v).slice(0, 240); trWant = null;
   $('sheetIn').innerHTML = `<div class="hd"><h2>${title}</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
     <p class="soft small">Kaarten uit alle spellen. Verzamelkaarten, vitrinekaarten en kaarten die al in een ruil zitten kun je niet ruilen.</p>
-    <div class="vg">${L.length ? L.map(c => `<button class="vc" data-tpick="${c.u}" style="--tc:${tc(c.t)}">${cardEl(c)}<span class="tagv">${eur0(c.v)}</span></button>`).join('') : '<div class="empty" style="grid-column:1/-1">Geen kaarten om te ruilen.</div>'}</div>`;
+    <div class="vg">${L.length ? L.map(c => `<button class="vc" data-tpick="${c.u}" data-n="${isNum(c) ? 1 : 0}" style="--tc:${tc(c.t)}">${cardEl(c)}<span class="tagv">${eur0(c.v)}</span></button>`).join('') : '<div class="empty" style="grid-column:1/-1">Geen kaarten om te ruilen.</div>'}</div>`;
   $('sheet').classList.add('on');
   trPickCb = cb;
 }
