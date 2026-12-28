@@ -1298,7 +1298,7 @@ body.lite #fx{display:none}
     <div class="sw"><span>Kantel-effect bij holo-kaarten (bewegingssensor)</span><button id="sTilt"></button></div>
     <div class="sw"><span>Lichte modus: geen confetti en minder animaties (vlotter, zuiniger voor je batterij)</span><button id="sLite"></button></div>
     <div class="sw" id="sOpenRow" hidden><span>Packs openen met draaiende kaarten (de kleur verraadt de zeldzaamheid)</span><button id="sOpen"></button></div>
-    <div class="sw"><span>Auto-verkoop kaarten onder</span><button id="sAuto"></button></div>
+    <div class="sw"><span>Automatisch verkopen<small class="soft" style="display:block;font-size:12px">"Alles behalve toppers": na het openen kies jij welke toppers (vanaf €100, roze en goud, 1/1, slabs) je verkoopt</small></span><button id="sAuto"></button></div>
     <div class="sw"><span>Album beschermen: bulk en auto-verkoop verkopen alleen dubbelen</span><button id="sAlbum"></button></div>
     <div id="styleWrap"></div>
     <div class="sect" id="pushSect"><h2>Meldingen</h2></div>
@@ -2566,7 +2566,7 @@ function result(B, cards, price, deal){
   S.feed = S.feed.slice(0, 20); hitDia(cards);
   const tot = r2(cards.reduce((s,c)=>s+c.v,0)), topT = Math.max(...cards.map(c=>c.t));
   S.hist.unshift({p:B.P.name, n:cards.length, cost, val:tot, top:cards.reduce((a,b)=>b.v>a.v?b:a).n}); S.hist = S.hist.slice(0, 30);
-  const auto = cards.filter(c => S.auto && !c.g && !c.lk && c.v < S.auto), keep = cards.filter(c => !auto.includes(c));
+  const auto = albumSafe(cards.filter(autoOk)), keep = cards.filter(c => !auto.includes(c));
   const autoV = r2(auto.reduce((s,c)=>s+c.v,0) * sellR());
   if (auto.length){ addEur(autoV); S.sold = r2(S.sold + autoV); prog('sell10', auto.length); }
   S.vault.unshift(...keep);
@@ -4348,7 +4348,7 @@ function boosterSummary(B, cards){
   const cost = cards.cost ?? B.price, left = S.sealed[B.id]?.n || 0;
   S.hist.unshift({p:B.name + ' booster', n:1, cost, val:tot, top:best.n}); S.hist = S.hist.slice(0, 30);
   S.vault.unshift(...cards);
-  const auto = S.auto ? albumSafe(cards.filter(c => c.v < S.auto)) : [], keep = cards.filter(c => !auto.includes(c));
+  const auto = S.auto ? albumSafe(cards.filter(autoOk)) : [], keep = cards.filter(c => !auto.includes(c));
   const autoV = r2(auto.reduce((s,c)=>s+c.v,0) * sellR());
   if (auto.length){ const au = new Set(auto.map(c => c.u)); S.vault = S.vault.filter(c => !au.has(c.u)); addEur(autoV); S.sold = r2(S.sold + autoV); prog('sell10', auto.length); }
   checkAch(); save(); renderTop();   // het scherm erachter wordt opnieuw getekend als de overlay sluit
@@ -4429,7 +4429,7 @@ function boxSummary(B, all, cost, n, pre){
   const tot = r2(all.reduce((s,c)=>s+c.v,0));
   S.hist.unshift({p:B.name + ' · ' + n + ' packs', n:1, cost, val:tot, top:best.n}); S.hist = S.hist.slice(0, 30);
   if (!pre) for (let i = all.length - 1; i >= 0; i--) S.vault.unshift(all[i]);
-  const auto = S.auto ? albumSafe(all.filter(c => c.v < S.auto)) : [], keep = all.filter(c => !auto.includes(c));
+  const auto = S.auto ? albumSafe(all.filter(autoOk)) : [], keep = all.filter(c => !auto.includes(c));
   const autoV = r2(auto.reduce((s,c)=>s+c.v,0) * sellR());
   if (auto.length){ const au = new Set(auto.map(c => c.u)); S.vault = S.vault.filter(c => !au.has(c.u)); addEur(autoV); S.sold = r2(S.sold + autoV); prog('sell10', auto.length); }
   checkAch(); save(); renderTop();   // het scherm erachter wordt opnieuw getekend als de overlay sluit
@@ -4446,7 +4446,7 @@ function boxSummary(B, all, cost, n, pre){
     ${tops.length ? `<div class="soft small" style="align-self:flex-start">Tik op een topper om te kiezen: houden of verkopen.</div>
     <div class="pkq" style="width:100%"><button class="b-ghost" id="tpK">Alles houden</button><button class="b-ghost" id="tpS">Alles verkopen</button></div>
     <div class="rg tpg" id="tpg">${tops.map((c, k) => `<div data-k="${k}" style="--tc:${tc(c.t)}">${imgEl(c)}<span class="tagv">${eur(c.v)}</span><i class="tpb">📦 Houden</i></div>`).join('')}</div>` : '<div class="soft small" style="align-self:flex-start">Geen toppers in deze reeks.</div>'}
-    <div class="tprest">🃏 <b>Andere ${rest.length + auto.length} kaarten</b> volgen je instelling <i>automatisch verkopen</i>${S.auto ? ` (onder ${eur(S.auto)})` : ' (staat uit)'}:<br>${auto.length} verkocht${auto.length ? ` (+${eur(autoV)})` : ''} · ${rest.length} naar je kluis</div>
+    <div class="tprest">🃏 <b>Andere ${rest.length + auto.length} kaarten</b> volgen je instelling <i>automatisch verkopen</i> (${autoLbl().toLowerCase()}):<br>${auto.length} verkocht${auto.length ? ` (+${eur(autoV)})` : ''} · ${rest.length} naar je kluis${rest.length && S.auto < 0 && S.keepAlbum ? ' (nieuw voor je album)' : ''}${!S.auto || S.auto > 0 ? '<br><small class="soft">Tip: zet in Profiel → Instellingen automatisch verkopen op <b>Alles behalve toppers</b>.</small>' : ''}</div>
     <div class="acts">
       <button class="b-gold full" id="tpGo"></button>
       ${left ? `<button class="b-green full" id="tpNx"></button>` : ''}
@@ -5045,7 +5045,9 @@ $('ms').addEventListener('click', e => { const b = e.target.closest('[data-claim
   save(); renderAll(); });
 
 // ---------- profiel ----------
-const AUTO = [0, .25, .5, 1, 2];
+const AUTO = [0, .25, .5, 1, 2, -1];   // -1 = alles behalve toppers
+const autoOk = c => !!S.auto && !c.lk && (S.auto < 0 ? !isTop(c) : !c.g && c.v < S.auto);
+const autoLbl = () => S.auto < 0 ? 'Alles behalve toppers' : S.auto ? 'Onder ' + eur(S.auto) : 'Uit';
 // ---------- ranglijst (Supabase): level, duurste kaart en aantal geopende packs ----------
 const LB_URL = 'https://ustqmhuxaxctjmaatzna.supabase.co/rest/v1', LB_KEY = 'sb_publishable_p_Xtdzsj2ZMcaPui10nfdg_pxYjXIB7';
 const LB_TABS = {week:['Deze week', c => eur(+c.best)], level:['Level', c => 'Level ' + c.level], best:['Duurste kaart', c => eur(+c.best)], packs:['Packs', c => (+c.packs).toLocaleString('nl-NL') + ' packs']};
@@ -5544,7 +5546,7 @@ function renderMe(){
   $('sSound').textContent = S.sound ? 'Aan' : 'Uit';
   $('sFast').textContent = S.fast ? 'Aan' : 'Uit'; $('sLite').textContent = S.lite ? 'Aan' : 'Uit'; $('sOpenRow').hidden = !SPIN_LIVE(); $('sOpen').textContent = S.openMode !== 'tear' ? 'Aan' : 'Uit';
   $('sTilt').textContent = S.tilt ? 'Aan' : 'Uit';
-  $('sAuto').textContent = S.auto ? eur(S.auto) : 'Uit';
+  $('sAuto').textContent = autoLbl();
   $('sAlbum').textContent = S.keepAlbum ? 'Aan' : 'Uit';
 }
 $('sSound').onclick = () => { S.sound = !S.sound; save(); renderMe(); tick(); };
@@ -5554,7 +5556,7 @@ document.body.classList.toggle('lite', !!S.lite);
 $('sOpen').onclick = () => { S.openMode = S.openMode === 'tear' ? 'spin' : 'tear'; save(); renderMe(); toast(S.openMode !== 'tear' ? 'Packs openen met draaiende kaarten' : 'Packs openen zoals vroeger'); };
 $('sTilt').onclick = () => { if (S.tilt){ S.tilt = false; save(); renderMe(); toast('Kantel-effect staat uit'); } else tiltAsk(); };
 $('sAlbum').onclick = () => { S.keepAlbum = !S.keepAlbum; save(); renderMe(); };
-$('sAuto').onclick = () => { S.auto = AUTO[(AUTO.indexOf(S.auto) + 1) % AUTO.length]; save(); renderMe(); };
+$('sAuto').onclick = () => { S.auto = AUTO[(Math.max(0, AUTO.indexOf(S.auto)) + 1) % AUTO.length]; save(); renderMe(); };
 $('reset').onclick = () => { const b = $('reset');
   if (b.dataset.s){ const lb = S.lb; S = fresh(); if (lb) S.lb = lb; save(); renderAll(); lbSend(true); toast('Opnieuw begonnen met €100'); delete b.dataset.s; b.textContent = 'Opnieuw beginnen'; }
   else { b.dataset.s = 1; b.textContent = 'Zeker weten? Tik nogmaals'; setTimeout(() => { delete b.dataset.s; b.textContent = 'Opnieuw beginnen'; }, 4000); } };
