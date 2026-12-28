@@ -22,11 +22,12 @@ jobs:
           python pokepacks/pokemonjp.py pokepacks/pokemonjp.json
           python pokepacks/starwars.py pokepacks/starwars.json
           python pokepacks/pokemonen.py pokepacks/pokemonen.json
+          python pokepacks/magic.py pokepacks/magic.json || echo "Magic ophalen mislukt, de vorige magic.json blijft staan"
       - name: Opslaan
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pokepacks/riftbound.json pokepacks/pokemonjp.json pokepacks/starwars.json pokepacks/pokemonen.json
+          git add pokepacks/riftbound.json pokepacks/pokemonjp.json pokepacks/starwars.json pokepacks/pokemonen.json pokepacks/magic.json
           git diff --cached --quiet && exit 0
           git commit -m "Kaartprijzen bijgewerkt"
           git push
