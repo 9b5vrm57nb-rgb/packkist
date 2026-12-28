@@ -13,7 +13,8 @@ API = 'https://api.scryfall.com'
 HDR = {'User-Agent': 'packkist-data/1.0', 'Accept': 'application/json'}
 BOOSTER = {'expansion', 'core', 'masters', 'draft_innovation'}
 KIDS = {'masterpiece', 'eternal', 'commander', 'expansion', 'draft_innovation'}
-EXTRA_KIDS = {'spm': ['mar']}   # Marvel Universe zit in de Spider-Man-boosters maar heeft geen ouderset bij Scryfall
+EXTRA_KIDS = {}
+SKIP = 'Marvel'   # Marvel-sets (Spider-Man, Super Heroes, ...) voorlopig niet in het spel
 MAXEUR = 25000                  # de echte 1/1's (The One Ring) zitten apart in het spel
 RAR = {'common': 'c', 'uncommon': 'u', 'rare': 'r', 'mythic': 'm', 'special': 's', 'bonus': 's'}
 
@@ -83,7 +84,7 @@ def main(out):
             kids.setdefault(p, []).append(s['code'])
     for p, ks in EXTRA_KIDS.items():
         kids.setdefault(p, []).extend(ks)
-    main_sets = [s for s in allsets if s['set_type'] in BOOSTER and not s.get('digital') and s.get('released_at', '9') <= today
+    main_sets = [s for s in allsets if s['set_type'] in BOOSTER and not s.get('digital') and s.get('released_at', '9') <= today and SKIP not in s['name']
                  and not (s.get('parent_set_code') and by.get(s['parent_set_code'], {}).get('set_type') in BOOSTER)]
     main_sets.sort(key=lambda s: s['released_at'])
     sets, rows, nser = [], [], 0
