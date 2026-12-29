@@ -5847,6 +5847,9 @@ function gonePayout(gm, NAME, sealedRe, freeRe, W = [NAME + '-kaart', NAME + '-k
   opPayout();
   for (const c of S.vault) if (gmOf(c) === 'mtg' && (c.set === 'spm' || c.set === 'msh')) c.gm = 'mv';   // Marvel is een eigen spel
   for (const c of S.vault) if (gmOf(c) === 'mtg' && (c.set === 'ltr' || c.set === 'hob')) c.gm = 'lr';   // Lord of the Rings ook
+  // 1/1's en goud genummerde kaarten hebben een eigen waarde; stond die door een oudere versie te laag, dan terugzetten
+  for (const c of S.vault){ const want = c.one && c.base ? Math.max(2500, Math.round(c.base.v * 20)) : c.tk && c.base ? Math.max(100, Math.round(c.base.v * 5)) : c.one && CHASE[c.set]?.one ? CHASE[c.set].one.v : 0;
+    if (want && c.v < want){ c.v = want; c.raw = c.g ? r2(want / gradeOf(c.g).m) : want; } }
   if (!S.lkFree){ for (const c of S.vault) delete c.lk; for (const f of freeList()) delete f.lk; S.lkFree = 1; save(); }   // verzamelkaarten uit levelpacks zijn voortaan gewoon te verkopen
   if (S.game !== 'pkm'){
     $('loadtxt').textContent = GAMES[S.game].name + '-kaarten ophalen…';

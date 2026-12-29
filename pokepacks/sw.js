@@ -24,7 +24,8 @@ self.addEventListener('fetch', e => {
       const fresh = fetch(req).then(res => { if (res.ok) c.put(key, res.clone()); return res; }).catch(() => null);
       // meteen openen uit de cache (snel, ook met slecht bereik); de nieuwe versie staat klaar bij de volgende start.
       // Na 'vernieuwen' (?v=) of zonder cache: wachten op de server.
-      if (hit && !url.searchParams.has('v')) { e.waitUntil(fresh); return hit; }
+      // eerst even op de nieuwste versie wachten (hoogstens 2,5 s), zodat de app nooit met een oude versie opstart; bij slecht bereik de versie uit de cache
+      if (hit && !url.searchParams.has('v')) { e.waitUntil(fresh); return (await Promise.race([fresh, new Promise(r => setTimeout(r, 2500))])) || hit; }
       return (await fresh) || hit || (await caches.match(self.registration.scope + 'index.html')) || Response.error();
     })());
     return;
