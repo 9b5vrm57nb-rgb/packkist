@@ -7,7 +7,7 @@ ook die uit de bijhorende Commander-sets.
 GitHub draait dit script elke dag (zie .github/workflows/onepiece.yml).
 Gebruik: python3 magic.py [uitvoerbestand]
 """
-import datetime, json, os, sys, time, urllib.parse, urllib.request
+import datetime, json, os, re, sys, time, urllib.parse, urllib.request
 
 API = 'https://api.scryfall.com'
 HDR = {'User-Agent': 'packkist-data/1.0', 'Accept': 'application/json'}
@@ -118,9 +118,11 @@ def main(out):
         sets.append({'id': code, 'name': s['name'], 'date': s['released_at'], 'type': s['set_type'], 'coll': int(coll), 'n': len(got)})
         rows.append(got)
         print(f"{k + 1}/{len(main_sets)} {code} {len(got)}", file=sys.stderr)
-    # Marvel is een apart spel in Packkist: die sets gaan naar marvel.json naast magic.json
-    mv = [k for k, x in enumerate(sets) if 'Marvel' in x['name']]
-    for path, keep in ((out, [k for k in range(len(sets)) if k not in mv]), (os.path.join(os.path.dirname(os.path.abspath(out)), 'marvel.json'), mv)):
+    # Marvel en Lord of the Rings zijn aparte spellen in Packkist: die sets krijgen een eigen bestand naast magic.json
+    here = os.path.dirname(os.path.abspath(out)); apart = {'marvel.json': r'Marvel', 'lotr.json': r'Lord of the Rings|Hobbit|Middle-earth'}
+    groups = {f: [k for k, x in enumerate(sets) if re.search(rx, x['name'])] for f, rx in apart.items()}
+    rest = [k for k in range(len(sets)) if not any(k in g for g in groups.values())]
+    for path, keep in [(out, rest)] + [(os.path.join(here, f), g) for f, g in groups.items()]:
         data = {'t': int(time.time()), 'src': 'Scryfall (Cardmarket-trendprijs)', 'sets': [sets[k] for k in keep], 'cards': [rows[k] for k in keep]}
         with open(path, 'w') as f:
             json.dump(data, f, separators=(',', ':'), ensure_ascii=False)
