@@ -2823,7 +2823,7 @@ async function oneSync(){
   try { const r = await rpc('one_sync', {...me(), p_have:[...new Set(S.vault.filter(c => c.ok || (c.one && c.set)).map(c => c.ok || c.set))]});
     if (Array.isArray(r.held)){ const held = new Set(r.held); let ch = false;
       for (const c of S.vault) if (c.one && c.oneNew){ ch = true;
-        if (held.has(c.ok || c.set)) delete c.oneNew;
+        if (held.has(c.ok || c.set)){ delete c.oneNew; feedReport(c); }   // bevestigd: in de feed en de Hall of Fame
         else if (c.base){ Object.assign(c, {i:c.base.i, n:c.base.n, s:c.base.s, r:c.base.r, v:c.base.v, raw:c.base.v, g:null}); delete c.one; delete c.oneNew; delete c.ok; delete c.base; toast('Iemand anders was je net voor: die 1/1 is al getrokken'); }
         else { const b = chaseVers({set:c.set, gm:c.gm}).at(-1); delete c.one; delete c.oneNew; c.g = null; c.n = CHASE[c.set]?.n || c.n; if (b){ c.v = c.raw = b.p; c.s = b.s; c.i = b.i; } toast('Iemand anders was je net voor: die 1/1 is al getrokken'); } }
       if (ch) save(); } } catch {}
@@ -3351,7 +3351,7 @@ async function ltdSync(){
   if (ltdBusy || !S.lb?.id) return; ltdBusy = true;
   try { for (const c of S.vault.filter(c => c.tnNew)){
       let n = -2; try { n = await rpc('ltd_claim', {...me(), p_key:c.tk, p_max:LTD_N}); } catch {}
-      if (n > 0){ c.tn = n; c.ok = c.tk + '#' + n; c.n = c.base.n + ` · goud ${n}/${LTD_N}`; delete c.tnNew; (ONES ||= {})[c.ok] = {owner:S.lb.id, owner_name:S.lb.name || 'jij'};
+      if (n > 0){ c.tn = n; c.ok = c.tk + '#' + n; c.n = c.base.n + ` · goud ${n}/${LTD_N}`; delete c.tnNew; feedReport(c); (ONES ||= {})[c.ok] = {owner:S.lb.id, owner_name:S.lb.name || 'jij'};
         toast(`💎 Genummerd ${n}/${LTD_N}: ${esc(c.base.n)}!`); fanfare(4); confetti(160); }
       else if (n === 0){ Object.assign(c, {i:c.base.i, n:c.base.n, s:c.base.s, r:c.base.r, v:c.base.v, raw:c.base.v}); delete c.tk; delete c.tnNew; delete c.base;
         toast(`Net te laat: alle ${LTD_N} genummerde exemplaren zijn al weg`); } }
@@ -4476,7 +4476,7 @@ async function tiltAsk(){   // iPhone vraagt eerst toestemming voor de bewegings
 function boosterSummary(B, cards){
   if (cards.chal) chalSubmit(B, cards);
   const now = Date.now();
-  for (const c of cards){ c.u = S.uid++; c.at = now; c.pack = B.name; c.g = c.one && c.g || null; c.raw = c.v; addDex(c.i); recordBest(c, B.name); }
+  for (const c of cards){ c.u = S.uid++; c.at = now; c.pack = B.name; c.g = c.g || null; c.raw = c.g ? r2(c.v / gradeOf(c.g).m) : c.v; addDex(c.i); recordBest(c, B.name); }
   if (cards.some(c => c.oneNew)) setTimeout(oneSync, 50);
   if (cards.some(c => c.tnNew)) setTimeout(ltdSync, 80);
   const best = cards.reduce((a,b) => b.v > a.v ? b : a); hitDia(cards);
@@ -4543,7 +4543,7 @@ function quickOpen(id){
     const now = Date.now(), batch = []; let best = null, cnt = 0;
     for (let j = 0; j < per && k < n; j++, k++, cnt++){
       const pk = rollPack(B); if (pk.god) gods++;
-      for (const c of pk){ c.t = tierOf(c.v, B.price); c.u = S.uid++; c.at = now; c.pack = B.name; c.g = c.one && c.g || null; c.raw = c.v; addDex(c.i); recordBest(c, B.name); v += c.v; batch.push(c); if (!best || c.v > best.v) best = c; }
+      for (const c of pk){ c.t = tierOf(c.v, B.price); c.u = S.uid++; c.at = now; c.pack = B.name; c.g = c.g || null; c.raw = c.g ? r2(c.v / gradeOf(c.g).m) : c.v; addDex(c.i); recordBest(c, B.name); v += c.v; batch.push(c); if (!best || c.v > best.v) best = c; }
     }
     S.vault = batch.reverse().concat(S.vault); for (const c of batch) all.push(c);
     sd.n -= cnt; if (sd.n <= 0) delete S.sealed[id];
@@ -4557,7 +4557,7 @@ function quickOpen(id){
 function boxSummary(B, all, cost, n, pre){
   const now = Date.now();
   if (pre !== 'done'){ FEED_MUTE = all.length > 60;
-    for (const c of all){ if (!pre){ c.u = S.uid++; c.at = now; c.pack = B.name; c.g = c.one && c.g || null; c.raw = c.v; } addDex(c.i); recordBest(c, B.name); }
+    for (const c of all){ if (!pre){ c.u = S.uid++; c.at = now; c.pack = B.name; c.g = c.g || null; c.raw = c.g ? r2(c.v / gradeOf(c.g).m) : c.v; } addDex(c.i); recordBest(c, B.name); }
     if (FEED_MUTE){ FEED_MUTE = false; for (const c of [...all].sort((a, b) => b.v - a.v).slice(0, 3)) feedReport(c); } }
   if (all.some(c => c.oneNew)) setTimeout(oneSync, 50);
   if (all.some(c => c.tnNew)) setTimeout(ltdSync, 80);
@@ -5473,7 +5473,7 @@ const agoT = t => { const m = Math.max(1, Math.round((Date.now() - new Date(t)) 
 
 // ---------- live pull-feed: alleen speciale pulls (vanaf €200 of PSA 10) ----------
 const FEED_MIN = 200; let feedQ = [], feedRows = [], feedTm = null, fameRows = [];
-function feedReport(c){ if (!S.lb?.name || !(c.v >= FEED_MIN || c.g === 10)) return; feedQ.push(c); clearTimeout(feedTm); feedTm = setTimeout(feedFlush, 1500); }
+function feedReport(c){ if (!S.lb?.name || c.oneNew || c.tnNew || !(c.v >= FEED_MIN || c.g === 10)) return; feedQ.push(c); clearTimeout(feedTm); feedTm = setTimeout(feedFlush, 1500); }
 async function feedFlush(){
   while (feedQ.length){ const c = feedQ.shift();
     try { await rpc('report_pull', {...me(), p_card:c.n, p_img:/^https:\/\//.test(c.s || '') ? c.s : null, p_value:Math.min(2000000, r2(c.v)), p_grade:c.g === 10 ? 10 : null, p_game:gmOf(c)}); } catch {} }
