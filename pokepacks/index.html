@@ -3506,7 +3506,8 @@ function renderBounty(){
   if (!b){ el.hidden = true; return; }
   const won = !!b.winner && b.winner !== 'bezig', mine = won && b.winner === S.lb?.id;
   el.hidden = false; el.classList.toggle('won', won);
-  el.innerHTML = `${b.img ? `<img loading="lazy" decoding="async" src="${esc(b.img)}" alt="">` : ''}<span><small>🎯 GEZOCHT · DEZE WEEK</small><b>${esc(b.card_n)}</b>
+  const jp = (b.reward || BOUNTY_REWARD) > BOUNTY_REWARD;
+  el.innerHTML = `${b.img ? `<img loading="lazy" decoding="async" src="${esc(b.img)}" alt="">` : ''}<span><small>${jp && !won ? '🎰 JACKPOT · ' : '🎯 '}GEZOCHT · DEZE WEEK</small><b>${esc(b.card_n)}</b>
     <em>${esc(setName(b.set_id) || b.set_id)} · ${esc(gameName(b.gm))} · ${eur(+b.value)}</em>
     <i>${won ? (mine ? '🏆 Jij vond hem! Premie binnen.' : `🔒 Gevonden door ${esc(b.winner_name || 'een speler')}`) : `Beloning: ${b.reward || BOUNTY_REWARD} ${GEM} + badge · nog ${evWait()}`}</i>
     ${won ? '' : `<u class="bgo" data-bgo>🛒 Naar het pack</u>`}</span>`;
@@ -3526,6 +3527,7 @@ function bountySheet(){
     <div style="display:flex;gap:14px;align-items:flex-start">${b.img ? `<img src="${esc(b.img)}" alt="" style="width:130px;border-radius:8px">` : ''}
     <div><h3 style="margin:0">${esc(b.card_n)}</h3><p class="soft small">${esc(setName(b.set_id) || b.set_id)} · ${esc(gameName(b.gm))}<br>Waarde ${eur(+b.value)}</p>
     <p class="small">Elke week zoeken we één kaart. Wie hem als eerste uit een pack trekt, krijgt <b>${b.reward || BOUNTY_REWARD} ${GEM}</b>, de badge <b>Premiejager</b> en iedereen krijgt een melding. Elke maandag komt er een nieuwe.</p>
+    <p class="small">🎰 <b>Jackpot:</b> wordt de kaart een week niet gevonden, dan schuift de premie door en komt er ${BOUNTY_REWARD} ${GEM} bij voor de volgende Gezocht-kaart (500 → 1.000 → 1.500 …).${(b.reward || BOUNTY_REWARD) > BOUNTY_REWARD ? ` Deze week staat de jackpot op <b>${b.reward} ${GEM}</b>!` : ''}</p>
     <p class="small"><b>${won ? `🔒 Gevonden door ${esc(b.winner_name || 'een speler')}` : `✨ Nog niet gevonden · nog ${evWait()}`}</b></p></div></div>
     ${!won ? `<button class="b-gold full" id="bountyGo">🛒 Naar het pack${B ? ': ' + esc(B.name) : ` (${esc(setName(b.set_id) || b.set_id)})`}</button>` : ''}
     <button class="b-ghost full" id="huntGo">🗺️ Bekijk de jachtkaart</button>`;
