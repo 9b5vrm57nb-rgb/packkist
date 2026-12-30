@@ -578,6 +578,7 @@ h1,h2,h3{margin:0;line-height:1.1}
 .bounty span{flex:1;display:flex;flex-direction:column;min-width:0;gap:1px}.bounty small{font-size:12px;font-weight:900;letter-spacing:.14em;color:#7a2a0a}
 .bounty b{font-size:17px;font-weight:900;line-height:1.15}.bounty em{font-style:normal;font-weight:800;font-size:13px;color:#5a3a10}.bounty i{font-style:normal;font-weight:900;font-size:13px;color:#7a2a0a}
 .bounty.won{filter:saturate(.6)}
+.bounty .bgo{align-self:flex-start;margin-top:5px;text-decoration:none;background:#7a2a0a;color:#fff3d6;border-radius:10px;padding:5px 12px;font-weight:900;font-size:13px;box-shadow:0 3px 0 #4a1806}
 .findbar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:70;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;color:#2a1a00;font-weight:800;background:linear-gradient(90deg,#ffd23f,#ffb300,#ffd23f);box-shadow:0 8px 24px rgba(255,180,0,.5);animation:findin .5s cubic-bezier(.3,1.4,.5,1)}
 .findbar img{width:34px;border-radius:4px}.findbar span{flex:1;font-size:14px;line-height:1.25}.findbar button{background:rgba(0,0,0,.15);color:#2a1a00;border-radius:10px;padding:6px 10px;font-weight:900;margin:0}
 @keyframes findin{from{transform:translateY(-120%)}to{transform:none}}
@@ -3414,23 +3415,30 @@ function renderBounty(){
   const won = !!b.winner && b.winner !== 'bezig', mine = won && b.winner === S.lb?.id;
   el.hidden = false; el.classList.toggle('won', won);
   el.innerHTML = `${b.img ? `<img loading="lazy" decoding="async" src="${esc(b.img)}" alt="">` : ''}<span><small>🎯 GEZOCHT · DEZE WEEK</small><b>${esc(b.card_n)}</b>
-    <em>${esc(setName(b.set_id))} · ${esc(gameName(b.gm))} · ${eur(+b.value)}</em>
-    <i>${won ? (mine ? '🏆 Jij vond hem! Premie binnen.' : `🔒 Gevonden door ${esc(b.winner_name || 'een speler')}`) : `Beloning: ${b.reward || BOUNTY_REWARD} ${GEM} + badge · nog ${evWait()}`}</i></span>`;
+    <em>${esc(setName(b.set_id) || b.set_id)} · ${esc(gameName(b.gm))} · ${eur(+b.value)}</em>
+    <i>${won ? (mine ? '🏆 Jij vond hem! Premie binnen.' : `🔒 Gevonden door ${esc(b.winner_name || 'een speler')}`) : `Beloning: ${b.reward || BOUNTY_REWARD} ${GEM} + badge · nog ${evWait()}`}</i>
+    ${won ? '' : `<u class="bgo" data-bgo>🛒 Naar het pack</u>`}</span>`;
 }
-$('bountyB')?.addEventListener('click', () => bountySheet());
+$('bountyB')?.addEventListener('click', e => e.target.closest('[data-bgo]') ? bountyGo() : bountySheet());
 document.addEventListener('click', e => { if (e.target.closest('[data-huntmap]')) huntMap(); });
+async function bountyGo(){   // naar het spel van de Gezocht-kaart en meteen het pack openen om te kopen
+  const b = BOUNTY; if (!b) return; $('sheet').classList.remove('on');
+  if (S.game !== b.gm) await setGame(b.gm);
+  const B = BOOSTERS.find(x => gmOf(x) === b.gm && bset(x) === b.set_id && inPool(x) && !/-c$/.test(x.id)) || BOOSTERS.find(x => gmOf(x) === b.gm && bset(x) === b.set_id && inPool(x));
+  if (B) boosterSheet(B.id); else toast('Dit pack is nu niet te koop');
+}
 function bountySheet(){
   const b = BOUNTY; if (!b) return; const won = b.winner && b.winner !== 'bezig';
   const B = BOOSTERS.find(x => gmOf(x) === b.gm && bset(x) === b.set_id && inPool(x));
   $('sheetIn').innerHTML = `<div class="hd"><h2>🎯 Gezocht</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
     <div style="display:flex;gap:14px;align-items:flex-start">${b.img ? `<img src="${esc(b.img)}" alt="" style="width:130px;border-radius:8px">` : ''}
-    <div><h3 style="margin:0">${esc(b.card_n)}</h3><p class="soft small">${esc(setName(b.set_id))} · ${esc(gameName(b.gm))}<br>Waarde ${eur(+b.value)}</p>
+    <div><h3 style="margin:0">${esc(b.card_n)}</h3><p class="soft small">${esc(setName(b.set_id) || b.set_id)} · ${esc(gameName(b.gm))}<br>Waarde ${eur(+b.value)}</p>
     <p class="small">Elke week zoeken we één kaart. Wie hem als eerste uit een pack trekt, krijgt <b>${b.reward || BOUNTY_REWARD} ${GEM}</b>, de badge <b>Premiejager</b> en iedereen krijgt een melding. Elke maandag komt er een nieuwe.</p>
     <p class="small"><b>${won ? `🔒 Gevonden door ${esc(b.winner_name || 'een speler')}` : `✨ Nog niet gevonden · nog ${evWait()}`}</b></p></div></div>
-    ${B && !won ? `<button class="b-gold full" id="bountyGo">Naar het pack: ${esc(B.name)}</button>` : ''}
+    ${!won ? `<button class="b-gold full" id="bountyGo">🛒 Naar het pack${B ? ': ' + esc(B.name) : ` (${esc(setName(b.set_id) || b.set_id)})`}</button>` : ''}
     <button class="b-ghost full" id="huntGo">🗺️ Bekijk de jachtkaart</button>`;
   $('sheet').classList.add('on');
-  if ($('bountyGo')) $('bountyGo').onclick = async () => { $('sheet').classList.remove('on'); if (S.game !== b.gm) await setGame(b.gm); boosterSheet(B.id); };
+  if ($('bountyGo')) $('bountyGo').onclick = () => bountyGo();
   $('huntGo').onclick = () => huntMap();
 }
 // 📣 grote vondsten: melden aan de server (die stuurt iedereen een melding) en een gouden balk in de app
