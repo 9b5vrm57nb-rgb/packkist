@@ -3762,7 +3762,6 @@ function buyProduct(id, k, byDia){
   const sd = S.sealed[id] || {n:0, c:0}, per = x.price / x.n;
   S.sealed[id] = {n:sd.n + x.n, c:r2((sd.n * sd.c + x.n * per) / (sd.n + x.n))};
   checkAch(); save(); renderAll(); fanfare(3); confetti(80);
-  toast(`${esc(x.name)} gekocht: ${x.n} packs ongeopend`);
   boosterSheet(id);
 }
 function renderBoosters(){
