@@ -27,7 +27,7 @@ input,select,textarea{font-size:16px!important}
   --pink:#ff2e88;--cyan:#19e3ff;--yellow:#ffd000;--green:#3dff8f;--orange:#ff7a1a;--red:#ff3355;
   --t0:#8f8db3;--t1:#2f9bff;--t2:#b25cff;--t3:#ff2e88;--t4:#ffd000}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0}
+html,body{margin:0;max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}   /* het scherm nooit links/rechts laten schuiven */
 [hidden]{display:none!important}
 html{scroll-padding-bottom:90px}
 body{background:radial-gradient(120% 60% at 0% 0%,#3b0f7a 0%,transparent 60%),radial-gradient(100% 50% at 100% 30%,#0a3a8a 0%,transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom));min-height:100vh}
@@ -326,7 +326,7 @@ h1,h2,h3{margin:0;line-height:1.1}
 .fx-bliksem i{top:0;width:3px;height:100%;border-radius:0;background:linear-gradient(#fff,#ffd84a);opacity:0;animation:flash var(--d) steps(2) infinite;animation-delay:var(--w)}
 @keyframes flash{0%{opacity:0}50%{opacity:.85}}
 /* ---- lay-out versie 36 ---- */
-.carou{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 4px;padding:0 16px 2px;scrollbar-width:none;scroll-padding:0 16px}
+.carou{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;box-sizing:border-box;max-width:calc(100% + 32px);scroll-snap-type:x mandatory;margin:0 -16px 4px;padding:0 16px 2px;scrollbar-width:none;scroll-padding:0 16px}
 .carou::-webkit-scrollbar{display:none}
 .carou>*{flex:0 0 86%;scroll-snap-align:start;margin:0!important;min-height:112px;max-height:150px;overflow:hidden;padding:10px 12px!important;border-radius:16px!important}
 .carou.one>*{flex-basis:100%}
