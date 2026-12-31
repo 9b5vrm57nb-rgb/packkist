@@ -3733,7 +3733,10 @@ function bstHTML(B, big){
     <div class="nm">${big ? '10 KAARTEN' : esc(ERA[B.era])}</div><div class="sh"></div>${big ? '<div class="fl r"></div><div class="fl l"></div><i class="tline"></i>' : ''}</div>`;
 }
 const MAIN = ['sv1','sv2','sv3','sv8','sv10','me1','swsh7'];
-function products(B){
+function products(B){   // met de weekeventkorting, net zoals het losse pack
+  const off = bprice(B) < B.price;
+  return productsBase(B).map(x => off ? {...x, was:x.price, price:Math.round(x.price * (1 - EV_OFF))} : x); }
+function productsBase(B){
   const L = [];
   if (B.gm === 'yg'){ L.push({k:'box', name:'Booster box', n:B.era === 'ygp' ? 5 : 24, f:.85}); return L.map(x => ({...x, price:Math.round(B.price * x.n * x.f)})); }
   if (B.gm === 'op' || B.gm === 'rb'){
@@ -3778,6 +3781,8 @@ const PKINDS = {tin:'Tins', etb:'Elite Trainer Boxes', prem:'Premium Collections
 let prodShow = 24;
 const prodImg = (x, w = 200) => `https://tcgplayer-cdn.tcgplayer.com/product/${x.pid}_${w}w.jpg`;
 const prodBoost = x => x.sets.map(id => BOOSTERS.find(b => b.id === id)).filter(Boolean);
+const tinPrice = x => S.game === evGame() && prodBoost(x).some(b => gmOf(b) === evGame()) ? r2(x.eur * (1 - EV_OFF)) : x.eur;   // met weekeventkorting (beleggen blijft aan marktprijs)
+const tinEur = x => tinPrice(x) < x.eur ? `<s style="opacity:.7">${eur(x.eur)}</s> ${eur(tinPrice(x))}` : eur(x.eur);
 function renderProds(){
   const k = S.pkind || '';
   document.querySelectorAll('#prodSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.pk === k));
@@ -3785,7 +3790,7 @@ function renderProds(){
   const L = EPROD.filter(x => (!k || x.kind === k) && (x.kind !== 'bbox' || LATE()) && prodBoost(x).length);
   const tile = x => { const pro = x.promo.map(p => EPROMO.get(p)).filter(Boolean);
     return `<button class="pt" data-prod="${x.id}"><div class="pim"><img src="${prodImg(x)}" alt="" loading="lazy" onerror="this.remove()">${pro[0] ? `<span class="ppro"><img src="${esc(pro[0].s)}" alt="" loading="lazy" onerror="this.remove()"></span>` : ''}</div>
-      <b>${esc(x.name)}</b><span class="soft small">${x.n} boosters${pro.length ? ' + ' + pro.length + ' promo' : ''} · ${x.date.slice(0, 4)}</span><i>${eur(x.eur)}</i></button>`; };
+      <b>${esc(x.name)}</b><span class="soft small">${x.n} boosters${pro.length ? ' + ' + pro.length + ' promo' : ''} · ${x.date.slice(0, 4)}</span><i>${tinEur(x)}</i></button>`; };
   if (k){ $('prods').innerHTML = `<div class="pgrid">${L.slice(0, prodShow).map(tile).join('')}</div>`;
     $('prodMore').hidden = L.length <= prodShow; $('prodMore').textContent = `Meer tonen (${L.length - prodShow})`; return; }
   // alles: per soort een eigen blok, de nieuwste eerst
@@ -3803,27 +3808,28 @@ function prodSheet(id){
   const pro = x.promo.map(p => EPROMO.get(p)).filter(Boolean), bs = prodBoost(x);
   $('sheetIn').innerHTML = `<div class="hd"><h2>${esc(x.name)}</h2><button class="x" data-close aria-label="Sluiten">✕</button></div>
     <div class="psh"><img loading="lazy" decoding="async" src="${prodImg(x, 400)}" alt="" onerror="this.remove()">
-      <div><div class="soft small">${PKIND[x.kind]} · ${x.date.slice(0, 4)}</div><div class="wv" style="font-size:34px;margin:4px 0">${eur(x.eur)}</div>
+      <div><div class="soft small">${PKIND[x.kind]} · ${x.date.slice(0, 4)}</div><div class="wv" style="font-size:34px;margin:4px 0">${tinEur(x)}</div>${tinPrice(x) < x.eur ? `<div class="small" style="color:var(--yellow);font-weight:800">Weekevent: -${EV_OFF * 100}%</div>` : ''}
         <div class="small">Inhoud: ${x.n} boosters${pro.length ? ` en ${pro.length === 1 ? 'de promo-kaart' : pro.length + ' promo-kaarten'} van de voorkant` : x.kind === 'mini' ? ' (een mini tin heeft geen promo-kaart)' : ''}.</div></div></div>
     ${pro.length ? `<h3 style="margin:14px 0 8px">Promo-kaart${pro.length > 1 ? 'en' : ''}</h3><div class="ppl">${pro.map(c => `<div style="--tc:${tc(tierOf(c.p, x.eur / x.n))}">${imgEl(c)}<span class="tagv">${eur(c.p)}</span><b>${esc(c.n)}</b></div>`).join('')}</div>` : ''}
     <h3 style="margin:14px 0 8px">Boosters ${bs.length > 1 ? `(${x.n}× willekeurig uit deze sets)` : `(${x.n}× ${esc(bs[0].name)})`}</h3>
     <div class="soft small">${bs.map(b => esc(b.name)).join(' · ')}</div>
-    <button class="b-gold full" id="prodBuy" style="margin-top:16px" ${S.bal < x.eur ? 'disabled' : ''}>${S.bal < x.eur ? 'Niet genoeg krediet' : 'Kopen en openen · ' + eur(x.eur)}</button>
+    <button class="b-gold full" id="prodBuy" style="margin-top:16px" ${S.bal < tinPrice(x) ? 'disabled' : ''}>${S.bal < tinPrice(x) ? 'Niet genoeg krediet' : 'Kopen en openen · ' + eur(tinPrice(x))}</button>
     ${LATE() ? `<button class="b-cyan full" id="prodInv" style="margin-top:8px" ${S.bal < x.eur ? 'disabled' : ''}>Verzegeld bewaren (beleggen) · ${eur(x.eur)}</button><p class="soft small" style="margin:6px 0 0">Verzegeld bewaren: de box komt in je kluisbox en volgt de echte marktprijs. Later verkopen (${INV_SELL * 100}%) of alsnog openen.</p>` : ''}`;
   $('sheet').classList.add('on');
   $('prodBuy').onclick = () => buyTin(x);
   if ($('prodInv')) $('prodInv').onclick = () => invBuy(x);
 }
 function buyTin(x, prepaid){
+  const cost = prepaid ? x.eur : tinPrice(x);
   if (!prepaid){
-    if (S.bal < x.eur) return toast('Niet genoeg krediet');
-    if (!bigOk(x.eur, null, x.name, () => buyTin(x))) return;
-    S.bal = r2(S.bal - x.eur); addSpend(x.eur); }
+    if (S.bal < cost) return toast('Niet genoeg krediet');
+    if (!bigOk(cost, null, x.name, () => buyTin(x))) return;
+    S.bal = r2(S.bal - cost); addSpend(cost); }
   const pro = x.promo.map(p => EPROMO.get(p)).filter(Boolean), bs = prodBoost(x), now = Date.now();
   const got = pro.map(c => ({u:S.uid++, i:c.i, n:c.n, s:c.s, raw:c.p, v:c.p, g:null, set:c.set, at:now, pack:x.name, r:'Promo', t:tierOf(c.p, x.eur / x.n)}));
   for (const c of got){ addDex(c.i); recordBest(c, x.name); }
   S.vault.unshift(...got);
-  const per = r2(Math.max(0, x.eur - got.reduce((t, c) => t + c.v, 0)) / x.n), add = {};
+  const per = r2(Math.max(0, cost - got.reduce((t, c) => t + c.v, 0)) / x.n), add = {};
   for (let k = 0; k < x.n; k++){ const B = pick(bs); add[B.id] = (add[B.id] || 0) + 1; }
   for (const [id, n] of Object.entries(add)){ const sd = S.sealed[id] || {n:0, c:0}; S.sealed[id] = {n:sd.n + n, c:r2((sd.n * sd.c + n * per) / (sd.n + n))}; }
   S.tins = (S.tins || 0) + 1;
@@ -3928,7 +3934,7 @@ function boosterSheet(id){
       <button class="b-dia" data-dbbuy="${B.id}" ${S.dia < diaCost(bprice(B)) ? 'disabled' : ''}>Of met diamanten · ${dia(diaCost(bprice(B)))}</button></div>
     <p class="dnote">Je hebt ${dia(S.dia)} · ${DIA_RATE} ${GEM} per euro</p>
     <div class="sect" style="margin:16px 0 8px"><h3>Boxen en bundels</h3><span class="soft small">goedkoper per pack</span></div>
-    ${products(B).map(x => `<div class="prod">${boxHTML(B, x)}<div><b>${esc(x.name)}</b><span class="soft small">${x.n} packs · ${eur(x.price / x.n)} per pack</span></div><div style="display:grid;gap:6px"><button class="b-gold" data-prod="${B.id}|${x.k}" ${S.bal < x.price ? 'disabled' : ''}>${eur0(x.price)}</button><button class="b-dia" data-dprod="${B.id}|${x.k}" ${S.dia < diaCost(x.price) ? 'disabled' : ''}>${dia(diaCost(x.price))}</button></div></div>`).join('')}
+    ${products(B).map(x => `<div class="prod">${boxHTML(B, x)}<div><b>${esc(x.name)}</b><span class="soft small">${x.n} packs · ${eur(x.price / x.n)} per pack${x.was ? ` · <b style="color:var(--yellow)">weekevent -${EV_OFF * 100}%</b>` : ''}</span></div><div style="display:grid;gap:6px"><button class="b-gold" data-prod="${B.id}|${x.k}" ${S.bal < x.price ? 'disabled' : ''}>${x.was ? `<s style="opacity:.7;font-weight:700">${eur0(x.was)}</s> ` : ''}${eur0(x.price)}</button><button class="b-dia" data-dprod="${B.id}|${x.k}" ${S.dia < diaCost(x.price) ? 'disabled' : ''}>${dia(diaCost(x.price))}</button></div></div>`).join('')}
     ${S.bal < B.price ? '<p class="soft small" style="text-align:center">Niet genoeg krediet. Verkoop kaarten, draai het rad of wissel diamanten in.</p>' : ''}`;
   $('sheet').classList.add('on');
 }
