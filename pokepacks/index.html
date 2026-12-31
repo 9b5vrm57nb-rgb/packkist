@@ -3270,12 +3270,13 @@ function lev(d){
   return 6 * a(d.C) + 3 * a(d.U) + 2 * (.72 * a(d.R) + .2 * a(d.SR) + .08 * a(d.L)) + t1 * a(d.IC, 1) + (t2 - t1) * a(d.E, 1) + (t3 - t2) * a(d.EP, 1) + (1 - t3) * rest;
 }
 // eerlijkere prijs: een pack kost nooit meer dan de duurste kaart die erin kan zitten plus €1000
-const PRICE_ROOM = 1000;
+const PRICE_ROOM = 1000, PCAP = 4;
 function bdata(B){
   const had = !!BD[B.id], d = bdata0(B);
   if (!had && d && topGame(B) && B.price) topEV(B, d);
   const top = d?.top?.[0]?.p || 0;
   if (!had && d && !B.mkt && top && B.price > top + PRICE_ROOM){ B.mkt = B.price; B.price = Math.ceil(top + PRICE_ROOM); }
+  if (!had && d?.ev > 0 && B.price > PCAP * d.ev){ B.mkt ||= B.price; B.price = Math.max(1, Math.ceil(PCAP * d.ev * 2) / 2); }   // plafond: een pack kost hoogstens 4× de gemiddelde waarde
   return d;
 }
 const evPct = (B, price) => { const d = BD[B.id]; return d && price ? Math.round(d.ev / price * 100) : null; };
@@ -3779,6 +3780,7 @@ function renderBoosters(){
     $('eraSel').innerHTML = `<option value="">Alle sets (${Object.values(n).reduce((a, b) => a + b, 0)})</option>` + Object.keys(GRS.L).filter(k => n[k]).map(k => `<option value="${k}" ${k === eg ? 'selected' : ''}>${GRS.L[k]} (${n[k]})</option>`).join(''); }
   if (intl){ const n = {}; for (const B of BOOSTERS) if (!B.gm && !B.jp) n[bg(B)] = (n[bg(B)] || 0) + 1;
     $('eraSel').innerHTML = `<option value="">Alle sets (${Object.values(n).reduce((a, b) => a + b, 0)})</option>` + Object.keys(EGRP).filter(k => n[k]).map(k => `<option value="${k}" ${k === eg ? 'selected' : ''}>${EGRPT[k]} (${n[k]})</option>`).join(''); }
+  for (const B of BOOSTERS) if (B.price > 25 && !BD[B.id] && inGame(B) && inPool(B)) bdata(B);
   $('boosters').innerHTML = BOOSTERS.filter(B => inGame(B) && (!pk || sp.is(B) === jpOn) && (!eg || bg(B) === eg) && inPool(B)).sort((a, b) => mt ? (b.date || b.year + '').localeCompare(a.date || a.year + '') : pk && (jpOn || sp.newest || intl) ? (b.date || b.year + '') .localeCompare(a.date || a.year + '') : 0).map(B => { const d = bdata(B), n = S.sealed[B.id]?.n;
     return `<button class="bt" data-b="${B.id}" style="position:relative">${n ? `<span class="sbadge">${n} ongeopend</span>` : ''}${chaseOf(B) ? `<span class="chb">${chaseOf(B).ico} ${esc(chaseOf(B).n)}</span>` : ''}${bstHTML(B)}<h3>${esc(B.name)}</h3><div class="bp"><span class="era">${B.year}</span><b>${bprice(B) < B.price ? `<s class="soft" style="font-size:.7em">${eur(B.price)}</s> ` : ''}${eur(bprice(B))}</b></div>${evTag(B, bprice(B))}</button>`; }).join('');
 }
