@@ -22,11 +22,12 @@ jobs:
           python pokepacks/pokemonen.py pokepacks/pokemonen.json
           python pokepacks/magic.py pokepacks/magic.json || echo "Magic ophalen mislukt, de vorige magic.json blijft staan"
           python pokepacks/yugioh.py pokepacks/yugioh.json || echo "Yu-Gi-Oh ophalen mislukt, de vorige yugioh.json blijft staan"
+          python pokepacks/fab.py pokepacks/fab.json || echo "Flesh and Blood ophalen mislukt, de vorige fab.json blijft staan"
       - name: Opslaan
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pokepacks/pokemonjp.json pokepacks/pokemonen.json pokepacks/magic.json pokepacks/marvel.json pokepacks/lotr.json pokepacks/yugioh.json pokepacks/yugioh_img.json
+          git add pokepacks/pokemonjp.json pokepacks/pokemonen.json pokepacks/magic.json pokepacks/marvel.json pokepacks/lotr.json pokepacks/yugioh.json pokepacks/yugioh_img.json pokepacks/fab.json pokepacks/fab_img.json
           git diff --cached --quiet && exit 0
           git commit -m "Kaartprijzen bijgewerkt"
           git push
