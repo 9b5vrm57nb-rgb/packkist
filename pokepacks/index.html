@@ -3846,7 +3846,7 @@ function buyTin(x, prepaid){
     ${got.length ? `<p>Vooraan in de verpakking:</p><div class="tpro">${got.map(c => `<div class="tf down" data-tf><div class="fr">${imgEl(c)}</div><span class="tagv">${eur(c.v)}</span></div>`).join('')}</div><p class="soft small">Tik op de kaart om hem om te draaien</p>` : ''}
     <p><b>${x.n} boosters</b> staan klaar bij <b>Ongeopend</b>: ${Object.entries(add).map(([id, n]) => `${n}× ${esc(BOOSTERS.find(b => b.id === id).name)}`).join(', ')}</p>
     <button class="b-gold" id="tinGo">Boosters openen</button></div>`;
-  fanfare(3); confetti(60);
+  fanfare(3);
   ov.querySelectorAll('[data-tf]').forEach(el => el.onclick = () => { if (!el.classList.contains('down')) return; el.classList.remove('down'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; confetti(40); coin(); });
   $('tinGo').onclick = () => { S.shop = 'boost'; save(); closeOv(); go('packs'); scrollTo(0, $('sealedWrap').getBoundingClientRect().top + scrollY - 120); };
 }
@@ -3856,7 +3856,7 @@ function buyProduct(id, k, byDia){
   else { if (S.bal < x.price) return toast('Niet genoeg krediet'); if (!bigOk(x.price, bdata(B).ev * x.n, `${x.name} ${B.name}`, () => buyProduct(id, k, byDia))) return; S.bal = r2(S.bal - x.price); addSpend(x.price); } if (k === 'box'){ S.boxes = (S.boxes || 0) + 1; GS().bx++; }
   const sd = S.sealed[id] || {n:0, c:0}, per = x.price / x.n;
   S.sealed[id] = {n:sd.n + x.n, c:r2((sd.n * sd.c + x.n * per) / (sd.n + x.n))};
-  checkAch(); save(); renderAll(); fanfare(3); confetti(80);
+  checkAch(); save(); renderAll(); fanfare(3);
   boosterSheet(id);
 }
 function renderBoosters(){
