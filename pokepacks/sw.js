@@ -4,7 +4,7 @@
 //  - kaartfoto's: bewaard op het toestel (eigen cache, hoogstens IMG_MAX stuks), dus de tweede keer meteen zichtbaar
 //  - de update-check (?u=) en Supabase: altijd rechtstreeks
 const CACHE = 'packkist-v1', IMG = 'packkist-img', IMG_MAX = 1500;
-const IMG_HOSTS = /^(tcgplayer-cdn\.tcgplayer\.com|cards\.scryfall\.io|images\.pokemontcg\.io|cards\.lorcast\.io|assets\.tcgdex\.net|svgs\.scryfall\.io)$/;
+const IMG_HOSTS = /^(tcgplayer-cdn\.tcgplayer\.com|cards\.scryfall\.io|images\.pokemontcg\.io|cards\.lorcast\.io|assets\.tcgdex\.net|svgs\.scryfall\.io|legendstory-production-s3-public\.s3\.amazonaws\.com)$/;
 let imgPuts = 0;
 async function imgTrim(c){ const ks = await c.keys(); for (let k = 0; k < ks.length - IMG_MAX; k++) await c.delete(ks[k]); }
 
